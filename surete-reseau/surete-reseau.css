@@ -1,0 +1,87 @@
+/* Veille sûreté réseau : ajouts propres à la page (le reste vient de carte-v5.css). */
+
+/* Tant que l'accès n'est pas confirmé, seule la carte de vérification est visible. */
+html.sr-attente #header,html.sr-attente #analysis,html.sr-attente #news{display:none !important}
+#sr-verrou{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;
+  font:400 15px/1.5 var(--sans);color:var(--ink)}
+html:not(.sr-attente) #sr-verrou{display:none}
+#sr-verrou b{display:block;font-weight:500;font-size:17px;margin-bottom:6px}
+#sr-verrou p{margin:0 0 14px;color:var(--muted)}
+#sr-verrou p:empty{display:none}
+.cv-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sr-btn{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:2px;border:1px solid var(--ink);
+  background:var(--ink);color:var(--paper);font:400 15px/1 var(--sans);cursor:pointer;text-decoration:none}
+.sr-btn:hover{background:var(--panel);color:var(--ink)}
+
+/* Jetons de la barre : un sélecteur natif sous un jeton */
+.chip-sel{position:relative}
+.chip-sel select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;font-size:15px}
+.chip-sel:focus-within{outline:2px solid var(--on-night);outline-offset:2px}
+#counter{white-space:nowrap;padding:0 4px}
+
+/* Panneau gauche : phrase de lecture */
+#analysis{display:flex}
+.sr-phrase{font:400 17px/1.4 var(--sans);letter-spacing:-.01em;color:var(--ink);padding:12px 0 14px}
+.sr-phrase b{font-weight:500}
+.ana-row-l{flex-basis:110px}
+.ana-row-on{background:var(--ink)}
+.ana-row-on .ana-row-l,.ana-row-on .ana-row-v{color:var(--paper)}
+.ana-row-on .ana-row-track{background:rgba(255,255,255,.2)}
+.sr-ligne-pastille{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:20px;padding:0 4px;border-radius:2px;
+  font:500 12px/1 var(--sans);color:#fff;flex:none}
+.sr-note{font:400 12px/1.5 var(--sans);color:var(--muted);padding:10px 0 0;border-top:1px solid var(--line);margin-top:8px}
+.sr-note a{color:inherit}
+
+/* Panneau droit : derniers signaux */
+#news{display:flex;width:320px;top:72px;max-height:calc(100% - 100px)}
+#analysis{top:72px;max-height:calc(100% - 100px)}
+.news-row .news-when{font-size:12px}
+.sr-cote{font:500 11px/1 var(--mono);border:1px solid var(--line);border-radius:2px;padding:3px 5px;color:var(--ink-2);flex:none}
+.sr-statut{font:400 11px/1 var(--sans);color:var(--muted)}
+.sr-dementi .news-type{text-decoration:line-through;text-decoration-thickness:1px}
+.sr-nonloc{font:400 11px/1 var(--sans);color:var(--muted)}
+.sr-ajout{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;margin:0 0 8px;border:1px solid var(--ink);
+  border-radius:2px;background:var(--ink);color:var(--paper);font:400 15px/1 var(--sans);cursor:pointer}
+.sr-ajout:hover{background:transparent;color:var(--ink)}
+
+/* Fiche : actions */
+.sr-fiche-act{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.sr-fiche-act button{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:2px;background:none;cursor:pointer;font:400 13px var(--sans);color:var(--ink)}
+.sr-fiche-act button:hover{border-color:var(--ink)}
+
+/* Placement sur la carte */
+#sr-placer{position:absolute;z-index:9;top:74px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 14px;border-radius:2px;font:400 14px/1 var(--sans);box-shadow:var(--shadow)}
+#sr-placer button{background:none;border:0;color:var(--paper);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.sr-placement #map{cursor:crosshair}
+.sr-placement .mapboxgl-canvas-container{cursor:crosshair !important}
+
+/* Dialogue de saisie */
+#sr-dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 40px);padding:0;border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);color:var(--ink);font-family:var(--sans)}
+#sr-dialog::backdrop{background:rgba(20,20,24,.35)}
+#sr-form{display:flex;flex-direction:column;max-height:calc(100vh - 42px)}
+.srd-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.srd-head h2{margin:0;font:500 19px/1.2 var(--sans);letter-spacing:-.01em}
+.srd-x{width:32px;height:32px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--ink);border-radius:2px}
+.srd-x:hover{background:var(--hover)}
+.srd-body{overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.srd-l{display:flex;flex-direction:column;gap:6px;font:400 13px/1.2 var(--sans);color:var(--muted);min-width:0}
+.srd-l input,.srd-l select,.srd-l textarea{font:400 15px/1.3 var(--sans);color:var(--ink);border:1px solid var(--line);border-radius:2px;
+  padding:9px 10px;background:#fff;width:100%}
+.srd-l input:focus,.srd-l select:focus,.srd-l textarea:focus{outline:2px solid var(--ink);outline-offset:0;border-color:var(--ink)}
+.srd-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.srd-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.srd-pos{margin:0;font:400 13px/1.4 var(--sans);color:var(--muted)}
+.srd-pos button{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit}
+.srd-err{margin:0;color:#A12B20;font:400 14px/1.4 var(--sans)}
+.srd-err:empty{display:none}
+.srd-foot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.srd-foot .spacer{flex:1}
+.srd-foot button{height:40px;padding:0 16px;border-radius:2px;font:400 15px/1 var(--sans);cursor:pointer}
+.srd-ghost{border:1px solid var(--line);background:#fff;color:var(--ink)}
+.srd-go{border:1px solid var(--ink);background:var(--ink);color:var(--paper)}
+.srd-go:disabled{opacity:.5;cursor:default}
+.srd-suppr{border:1px solid #A12B20;background:#fff;color:#A12B20}
+@media(max-width:680px){ .srd-2,.srd-3{grid-template-columns:1fr} #news{width:min(320px,calc(100vw - 20px))} }

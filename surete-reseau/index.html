@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr" class="sr-attente">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veille sûreté réseau · Algor Acces</title>
+<!-- Outil en construction, réservé aux comptes admin. La page ne contient AUCUNE donnée :
+     les signaux sont lus dans Supabase (table tcl_signaux, RLS is_admin()). -->
+<script type="module" src="/shared/site-auth.js?v=20261124a"></script>
+<link rel="stylesheet" href="/shared/home/fonts-display.css?v=20261104c" />
+<link rel="stylesheet" href="/shared/v5/v5.css?v=20261120a" />
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.24.0/mapbox-gl.css">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.24.0/mapbox-gl.js"></script>
+<link rel="stylesheet" href="carte-v5.css?v=20261209a" />
+<link rel="stylesheet" href="surete-reseau.css?v=20261209b" />
+</head>
+<body>
+<div id="header">
+  <div class="hbar">
+    <a class="brand" href="/" title="Retour à l'accueil">
+      <svg class="marque" viewBox="0 0 100 100" width="26" height="26" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 90 L28 90 L46.4 40 L34.4 40 Z M74 90 L86 90 L75 62 L63 62 Z M50 5 L59 14 L50 23 L41 14 Z"/></svg>
+      <span>Algor Acces</span>
+    </a>
+    <div id="chipbar"></div>
+  </div>
+</div>
+<div id="map"></div>
+<div id="analysis" class="ana-open"></div>
+<div id="news" class="news-open"></div>
+
+<div id="sr-verrou" role="status" aria-live="polite">
+  <b id="sr-verrou-t">Vérification de l'accès…</b>
+  <p id="sr-verrou-p"></p>
+  <div class="cv-actions" id="sr-verrou-a"></div>
+</div>
+
+<div id="sr-placer" hidden>Cliquez sur la carte pour placer le signal · <button type="button" id="sr-placer-x">Annuler</button></div>
+
+<dialog id="sr-dialog" aria-labelledby="sr-dialog-t">
+  <form id="sr-form" method="dialog">
+    <div class="srd-head"><h2 id="sr-dialog-t">Nouveau signal</h2><button type="button" class="srd-x" data-fermer aria-label="Fermer">×</button></div>
+    <div class="srd-body">
+      <label class="srd-l">Titre<input name="titre" required maxlength="180" placeholder="Ce qui s'est passé, en une ligne"></label>
+      <div class="srd-2">
+        <label class="srd-l">Date<input name="date_fait" type="date" required></label>
+        <label class="srd-l">Heure<input name="heure" placeholder="ex. 17 h" maxlength="20"></label>
+      </div>
+      <label class="srd-l">Catégorie<select name="categorie" required></select></label>
+      <div class="srd-2">
+        <label class="srd-l">Station<input name="station" list="sr-stations" placeholder="Nom de la station" autocomplete="off"></label>
+        <label class="srd-l">Ligne(s)<input name="ligne" placeholder="ex. A, B" maxlength="40"></label>
+      </div>
+      <datalist id="sr-stations"></datalist>
+      <p class="srd-pos" id="sr-pos">Position : choisissez une station ou <button type="button" id="sr-placer-btn">placez-le sur la carte</button>.</p>
+      <label class="srd-l">Résumé<textarea name="resume" rows="4" maxlength="2000" placeholder="Faits, acteurs, conséquences sur l'exploitation"></textarea></label>
+      <div class="srd-2">
+        <label class="srd-l">Source<input name="source_nom" maxlength="120" placeholder="ex. Le Progrès"></label>
+        <label class="srd-l">Lien<input name="source_url" type="url" maxlength="500" placeholder="https://"></label>
+      </div>
+      <div class="srd-3">
+        <label class="srd-l">Fiabilité de la source<select name="fiabilite">
+          <option value="">Non cotée</option><option value="A">A · totalement fiable</option><option value="B">B · habituellement fiable</option>
+          <option value="C">C · assez fiable</option><option value="D">D · pas toujours fiable</option><option value="E">E · peu sûre</option><option value="F">F · ne peut être évaluée</option></select></label>
+        <label class="srd-l">Crédibilité de l'information<select name="credibilite">
+          <option value="">Non cotée</option><option value="1">1 · confirmée par d'autres sources</option><option value="2">2 · probablement vraie</option>
+          <option value="3">3 · possiblement vraie</option><option value="4">4 · douteuse</option><option value="5">5 · improbable</option><option value="6">6 · ne peut être évaluée</option></select></label>
+        <label class="srd-l">Statut<select name="statut">
+          <option value="a_verifier">À vérifier</option><option value="confirme">Confirmé</option><option value="dementi">Démenti</option></select></label>
+      </div>
+      <p class="srd-err" id="sr-err" role="alert"></p>
+    </div>
+    <div class="srd-foot">
+      <button type="button" class="srd-suppr" id="sr-suppr" hidden>Supprimer</button>
+      <span class="spacer"></span>
+      <button type="button" class="srd-ghost" data-fermer>Annuler</button>
+      <button type="submit" class="srd-go" id="sr-ok">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js?v=20261209c"></script>
+</body>
+</html>
