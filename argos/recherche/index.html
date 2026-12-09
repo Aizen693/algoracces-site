@@ -1969,12 +1969,13 @@
             new w.mapboxgl.Marker({ element: m }).setLngLat([parseFloat(x.lon), parseFloat(x.lat)]).addTo(carte); bornes.extend([parseFloat(x.lon), parseFloat(x.lat)]);
           });
           masquer(); filtresCarte(w);
-          /* les couches d'incidents sont recréées au changement de fond (satellite) : on les remasque */
-          carte.on('styledata', function () { if (cadre._seuls) masquer(); });
+          poserTrajetArgos(carte, d.risque, bornes);
+          /* les couches d'incidents sont recréées au changement de fond (satellite) : on les remasque, et on retrace le trajet */
+          carte.on('styledata', function () { if (cadre._seuls) masquer(); poserTrajetArgos(carte, d.risque, null); });
           setTimeout(function () {
             cadre._posees = true;
             if (cadre._vise) centrerSurCarte();
-            else if (pts.length) { try { carte.fitBounds(bornes, { padding: 80, maxZoom: 9, duration: 800 }); } catch (err) {} }
+            else if (pts.length || (d.risque && d.risque.itineraire)) { try { carte.fitBounds(bornes, { padding: 80, maxZoom: 9, duration: 800 }); } catch (err) {} }
           }, 900);
         }, 500);
       };
@@ -1982,6 +1983,30 @@
       else centrerSurCarte();
     }
   };
+  /* 09/12/2026 : le trajet de la question tracé sur la carte, comme un GPS (« comme un Waze »). Tracé routier renvoyé
+     par Argos (risque.itineraire, route réelle Mapbox) ; en pointillé quand Argos n'a eu que la ligne droite.
+     Même rendu que l'outil Itinéraire de /carte/ (shared/itineraire.js) : liseré blanc sous un trait d'encre. */
+  function poserTrajetArgos(carte, r, bornes) {
+    var it = r && r.itineraire;
+    if (!carte || !it || !it.troncons || !it.troncons.length) return;
+    try {
+      var geo = { type: 'FeatureCollection', features: it.troncons.map(function (c) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } }; }) };
+      /* déjà tracé (l'événement styledata revient souvent) : rien à refaire */
+      if (!carte.getSource('argos-trajet')) {
+        carte.addSource('argos-trajet', { type: 'geojson', data: geo });
+        /* sous les noms de lieux du fond : on passe avant la première couche de texte */
+        var avant = ((carte.getStyle() || {}).layers || []).filter(function (l) { return l.type === 'symbol'; })[0];
+        avant = avant ? avant.id : undefined;
+        var route = it.trace === 'route';
+        carte.addLayer({ id: 'argos-trajet-lisere', type: 'line', source: 'argos-trajet', layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 7, 12, 13], 'line-opacity': 0.95 } }, avant);
+        carte.addLayer({ id: 'argos-trajet', type: 'line', source: 'argos-trajet', layout: { 'line-join': 'round', 'line-cap': route ? 'round' : 'butt' },
+          paint: route ? { 'line-color': '#1C1D21', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 3.5, 12, 7] }
+            : { 'line-color': '#1C1D21', 'line-width': 2.5, 'line-dasharray': [2, 2] } }, avant);
+      }
+      if (bornes) it.troncons.forEach(function (c) { c.forEach(function (p) { bornes.extend(p); }); });
+    } catch (err) {}
+  }
   /* Ce qu'un analyste doit savoir pour juger la réponse : la valeur des sources, le terrain recoupé ou non,
      les lieux demandés sans aucun extrait, et les versions à recouper. Rendu dans le panneau et dans la note. */
   function blocFiabilite(d, ouvrir) {
