@@ -270,12 +270,16 @@
     el.className = ouvert ? 'ana-open' : '';
     el.innerHTML = '<div class="ana-head" role="button" tabindex="0"><span class="ana-title">Lecture</span><span class="ana-badge">' + liste.length + '</span>' +
       '<span class="ana-caret"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg></span></div>' +
-      '<div class="ana-body"><div class="sr-phrase">' + phrase(liste) + '</div>' +
+      '<div class="ana-body"><div class="sr-phrase">' + phrase(liste) + '</div>' + (function () {
+        var n = signaux.filter(function (x) { return x.statut === 'a_verifier' && x.origine === 'collecte'; }).length;
+        return n && filtre.statut !== 'a_verifier' ? '<button type="button" class="sr-a-valider" id="sr-a-valider">' + n + (n > 1 ? ' signaux' : ' signal') + ' de la collecte à valider</button>' : '';
+      })() +
       barres('Par catégorie', parCat, parCat.length, { type: 'categorie', actif: filtre.categorie, couleur: function (k) { return COULEUR[k] || '#1C1D21'; } }) +
       barres('Par ligne', parLigne, parLigne.length, { type: 'ligne', actif: filtre.ligne, pastille: true, couleur: function (k) { return (lignesInfo[k] && lignesInfo[k].couleur) || '#52525B'; } }) +
       barres('Stations les plus touchées', parStation, parStation.length, { type: 'station', couleur: function () { return '#1C1D21'; } }) +
       '<div class="sr-note">Cotation OTAN : fiabilité de la source (A à F) et crédibilité de l\'information (1 à 6), saisies par l\'analyste. Tracé du réseau : SYTRAL Mobilités, données ouvertes.</div></div>';
     el.querySelector('.ana-head').onclick = function () { el.classList.toggle('ana-open'); };
+    if ($('sr-a-valider')) $('sr-a-valider').onclick = function () { filtre = { ligne: '', categorie: '', periode: 'tout', statut: 'a_verifier' }; rendre(); };
     el.querySelectorAll('.ana-row-clic').forEach(function (row) {
       row.onclick = function () {
         var k = row.dataset.k, t = row.dataset.t;
@@ -303,7 +307,7 @@
         '<button type="button" class="news-open-pt" data-id="' + esc(s.id) + '"><span class="news-main">' +
         '<span class="news-top"><span class="news-type">' + esc(s.titre) + '</span><span class="news-when">' + dateFr(s.date_fait) + '</span></span>' +
         '<span class="news-top"><span class="news-actor">' + esc(s.categorie) + '</span>' + (cote(s) ? '<span class="sr-cote">' + esc(cote(s)) + '</span>' : '') + '</span>' +
-        '<span class="news-top"><span class="sr-statut">' + esc(lieu || 'Lieu non précisé') + (s.lat == null ? ' · non placé' : '') + '</span><span class="sr-statut">' + esc(STATUTS[s.statut] || '') + '</span></span>' +
+        '<span class="news-top"><span class="sr-statut">' + esc(lieu || 'Lieu non précisé') + (s.lat == null ? ' · non placé' : '') + '</span><span class="sr-statut' + (s.statut === 'a_verifier' ? ' sr-av' : '') + '">' + (s.origine === 'collecte' ? 'Collecte · ' : '') + esc(STATUTS[s.statut] || '') + '</span></span>' +
         '</span></button></div>';
     });
     el.innerHTML = h + '</div>';
@@ -330,12 +334,22 @@
       row('Statut', esc(STATUTS[s.statut] || '')) +
       row('Résumé', esc(s.resume), 'popup-desc') +
       ((s.source_nom || src) ? '<div class="popup-sources"><span>Source</span>' + (src ? '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' + esc(s.source_nom || 'Lien') + '</a>' : '<span>' + esc(s.source_nom) + '</span>') + '</div>' : '') +
-      '<div class="sr-fiche-act"><button type="button" data-act="modifier">Modifier</button></div></div>';
+      '<div class="sr-fiche-act">' + (s.statut === 'a_verifier' ? '<button type="button" data-act="confirme">Confirmer</button><button type="button" data-act="dementi">Démentir</button>' : '') +
+      '<button type="button" data-act="modifier">Modifier</button></div>' +
+      (s.origine === 'collecte' ? '<div class="sr-origine">Trouvé par la collecte automatique. Cote de crédibilité provisoire : 2 si plusieurs médias le rapportent, 3 sinon.</div>' : '') + '</div>';
     if (popup) popup.remove();
     if (s.lat == null) { ouvrirDialogue(s); return; }
     if (voler) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 14.5), offset: [0, -200] });
     popup = new mapboxgl.Popup({ className: 'humint-popup', maxWidth: '360px', offset: 12, anchor: voler ? 'top' : undefined }).setLngLat([s.lon, s.lat]).setHTML(html).addTo(map);
     popup.getElement().querySelector('[data-act="modifier"]').onclick = function () { popup.remove(); ouvrirDialogue(s); };
+    popup.getElement().querySelectorAll('[data-act="confirme"],[data-act="dementi"]').forEach(function (b) {
+      b.onclick = async function () {
+        b.disabled = true;
+        var r = await sb.from(TABLE).update({ statut: b.dataset.act }).eq('id', s.id);
+        if (r.error) { b.disabled = false; alert('Enregistrement refusé : ' + r.error.message); return; }
+        s.statut = b.dataset.act; popup.remove(); rendre(); ouvrirFiche(s.id, false);
+      };
+    });
   }
 
   // ── Saisie ────────────────────────────────────────────────────────────

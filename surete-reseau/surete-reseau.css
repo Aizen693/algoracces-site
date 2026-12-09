@@ -85,3 +85,8 @@ html:not(.sr-attente) #sr-verrou{display:none}
 .srd-go:disabled{opacity:.5;cursor:default}
 .srd-suppr{border:1px solid #A12B20;background:#fff;color:#A12B20}
 @media(max-width:680px){ .srd-2,.srd-3{grid-template-columns:1fr} #news{width:min(320px,calc(100vw - 20px))} }
+
+.sr-statut.sr-av{color:var(--ink);font-weight:500}
+.sr-origine{margin-top:8px;font:400 11px/1.45 var(--sans);color:var(--muted)}
+.sr-a-valider{display:block;width:100%;margin:0 0 14px;padding:9px 10px;border:1px solid var(--ink);border-radius:2px;background:none;cursor:pointer;text-align:left;font:500 12px/1.3 var(--sans);color:var(--ink)}
+.sr-a-valider:hover{background:var(--ink);color:#fff}
