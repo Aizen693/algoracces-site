@@ -8,7 +8,7 @@
  *
  * À charger tôt dans <head>, en script classique :
  *   <script src="/shared/i18n.js?v=20261120a"></script>
- * Le sélecteur FR | EN se monte dans tout élément .lang-slot (vide), sinon en pastille flottante.
+ * Le sélecteur FR | EN se monte dans tout élément .lang-slot (vide) (plus de pastille flottante depuis le 09/12).
  * Choix mémorisé dans localStorage « algor-lang » ; ?lang=en ou ?lang=fr dans l'URL le force.
  * Contenus non traduits volontairement : tout ce qui est sous [data-i18n-skip]
  * (notes d'analyse, extraits de sources, noms propres).
@@ -219,7 +219,7 @@
       new MutationObserver(monterSelecteurs).observe(document.body, { childList: true, subtree: true });
     }
     monterSelecteurs();
-    setTimeout(function () { if (!monterSelecteurs() && !document.querySelector('.lang-toggle')) document.body.appendChild(toggle(true)); }, 1800);
+    // Plus de pastille flottante FR | EN sur les cartes (09/12) : le sélecteur n'existe que dans les .lang-slot
     reveler();
   }
 
