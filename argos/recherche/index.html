@@ -1203,7 +1203,7 @@
   }
 
   /* ---------- disposition : chaque branche ouvre son éventail ---------- */
-  var AGENTS = [{ cle: 'militaire', nom: 'Militaire' }, { cle: 'histoire', nom: 'Histoire' }, { cle: 'politique', nom: 'Politique' }, { cle: 'economie', nom: 'Économie' }, { cle: 'ethnies', nom: 'Ethnies' }];
+  var AGENTS = [{ cle: 'militaire', nom: 'Militaire' }, { cle: 'histoire', nom: 'Histoire' }, { cle: 'politique', nom: 'Politique' }, { cle: 'economie', nom: 'Économie' }, { cle: 'ethnies', nom: 'Anthropologie' }];
   var POS = { reponse: [520, 0], algor: [0, 0], humint: [-250, 30], surikat: [-430, 30], osint: [0, 250], veille: [0, 410], agents: [400, -10], note: [-210, -230], carte: [0, -270], stats: [210, -230] };
   var ORDRE = [0, -1, 1, -2, 2, -3, 3];
   /* place le k-ième élément d'un éventail : au centre d'abord, puis de part et d'autre, puis un cercle plus loin */
@@ -1606,7 +1606,7 @@
   var argosDonnees = null;
   function compter(liste, cle) { var c = {}; liste.forEach(function (x) { var k = cle(x); if (k) c[k] = (c[k] || 0) + 1; }); return Object.keys(c).map(function (k) { return [k, c[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
   function barres(paires, max) { var m = Math.max.apply(null, paires.map(function (x) { return x[1]; }).concat([1])); return paires.slice(0, max || 8).map(function (x) { var b = el('i'); b.style.width = Math.round(x[1] / m * 100) + '%'; return el('div', { class: 'bs-ns-ligne' }, [el('span', { text: x[0], title: x[0] }), el('div', {}, [b]), el('b', { text: String(x[1]) })]); }); }
-  var NOMS_AGENTS = { militaire: 'Militaire', histoire: 'Histoire', politique: 'Politique', economie: 'Économie', ethnies: 'Ethnies' };
+  var NOMS_AGENTS = { militaire: 'Militaire', histoire: 'Histoire', politique: 'Politique', economie: 'Économie', ethnies: 'Anthropologie' };
   var vuesArgos = {
     /* la note : la réponse vérifiée d'Argos, les extraits qu'elle cite, puis le fond apporté par les agents */
     /* 24/11/2026 : compte rendu au format attendu par un état major ou un industriel de défense : objet, synthèse,
