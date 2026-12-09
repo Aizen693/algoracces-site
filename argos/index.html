@@ -2,16 +2,16 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8" />
-<script src="/shared/i18n.js?v=20261209b"></script>
+<script src="/shared/i18n.js?v=20261209c"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Argos, assistant de renseignement qui cite ses sources · Algor Acces</title>
-<meta name="description" content="Argos, l'assistant de renseignement d'Algor Acces : posez une question sur nos théâtres, il répond à partir du seul corpus et cite chaque fait." />
-<meta property="og:title" content="Argos, assistant de renseignement qui cite ses sources · Algor Acces" />
-<meta property="og:description" content="L'assistant de renseignement d'Algor Acces répond à partir du seul corpus et cite chaque fait." />
+<title>Argos, assistant de renseignement et d'anticipation · Algor Acces</title>
+<meta name="description" content="Argos, l'assistant de renseignement d'Algor Acces : posez une question sur une zone ou un trajet, il évalue le niveau de risque, la tendance et ce qui ferait basculer la situation, en citant chaque fait." />
+<meta property="og:title" content="Argos, assistant de renseignement et d'anticipation · Algor Acces" />
+<meta property="og:description" content="Niveau de risque, tendance et signaux de bascule sur votre zone ou votre trajet, à partir du seul corpus d'Algor Acces, chaque fait cité." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://algoracces.fr/argos/" />
 <link rel="canonical" href="https://algoracces.fr/argos/" />
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://algoracces.fr/argos/#app", "name": "Argos", "alternateName": "Argos, assistant de renseignement d'Algor Acces", "description": "Assistant de renseignement qui répond aux questions sur les théâtres suivis à partir du seul corpus d'Algor Acces et cite l'extrait source de chaque fait.", "url": "https://algoracces.fr/argos/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "fr-FR", "provider": {"@id": "https://algoracces.fr/#organisation"}, "isPartOf": {"@id": "https://algoracces.fr/#site"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://algoracces.fr/"}, {"@type": "ListItem", "position": 2, "name": "Argos", "item": "https://algoracces.fr/argos/"}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://algoracces.fr/argos/#app", "name": "Argos", "alternateName": "Argos, assistant de renseignement d'Algor Acces", "description": "Assistant de renseignement et d'anticipation : à partir du seul corpus d'Algor Acces, il évalue le niveau de risque d'une zone ou d'un trajet, sa tendance et les signaux qui feraient basculer la situation, et cite l'extrait source de chaque fait.", "url": "https://algoracces.fr/argos/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "fr-FR", "provider": {"@id": "https://algoracces.fr/#organisation"}, "isPartOf": {"@id": "https://algoracces.fr/#site"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://algoracces.fr/"}, {"@type": "ListItem", "position": 2, "name": "Argos", "item": "https://algoracces.fr/argos/"}]}]}</script>
 <meta property="og:site_name" content="Algor Acces" />
 <meta property="og:locale" content="fr_FR" />
 <meta property="og:image" content="https://algoracces.fr/shared/home/assets/og-image-v5.jpg" />
@@ -30,6 +30,25 @@
   .ar-list li:last-child { border-bottom: 1px solid var(--line); }
   .ar-capture img { height: auto; background: #18191E; }
   .ar-fin .sec-head { margin-bottom: 36px; }
+  /* frise des trois temps de l'anticipation : passé long, faits récents, horizon de la question */
+  .ar-frise { margin: 8px 0 56px; }
+  .ar-frise__axe { display: grid; grid-template-columns: 4fr 3fr 3fr; border-top: 1px solid var(--ink); }
+  .ar-frise__t { position: relative; padding: 18px 18px 0 0; }
+  .ar-frise__t + .ar-frise__t { padding-left: 18px; border-left: 1px solid var(--line); }
+  .ar-frise__t::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 7px; background: repeating-linear-gradient(135deg, var(--ink) 0 1px, transparent 1px 6px); opacity: .55; }
+  .ar-frise__t:nth-child(2)::before { background: var(--ink); opacity: 1; }
+  .ar-frise__t:nth-child(3)::before { background: repeating-linear-gradient(90deg, var(--ink) 0 6px, transparent 6px 11px); opacity: .7; }
+  .ar-frise__k { display: block; margin-bottom: 10px; font: 400 12px/1.3 var(--mono); color: var(--faint); letter-spacing: .02em; }
+  .ar-frise__t b { display: block; font-weight: 400; font-size: clamp(20px, 1.8vw, 26px); line-height: 1.1; letter-spacing: -0.02em; color: var(--ink); }
+  .ar-frise__t p { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); max-width: 36ch; }
+  .ar-frise__now { position: relative; }
+  .ar-frise__auj { position: absolute; left: -1px; top: -30px; padding-left: 8px; border-left: 1px solid var(--ink); font: 400 11px/18px var(--mono); color: var(--ink); }
+  @media (max-width: 800px) { .ar-frise__axe { grid-template-columns: 1fr; } .ar-frise__t + .ar-frise__t { padding-left: 0; border-left: 0; margin-top: 26px; border-top: 1px solid var(--line); } .ar-frise__auj { display: none; } }
+  .ar-questions { list-style: none; margin: 0; padding: 0; }
+  .ar-questions li { padding: 16px 0; border-top: 1px solid var(--line); font-size: clamp(18px, 1.6vw, 22px); letter-spacing: -0.01em; color: var(--ink); }
+  .ar-questions li:last-child { border-bottom: 1px solid var(--line); }
+  .ar-questions li::before { content: "« "; color: var(--faint); }
+  .ar-questions li::after { content: " »"; color: var(--faint); }
   /* Argos aux cent yeux (shared/argos-oeil.js) : gravure animée à droite de l'en-tête, derrière le texte sur mobile. */
   .ar-hero { overflow: hidden; isolation: isolate; }
   .ar-hero > h1, .ar-hero > .v5-phero__lede, .ar-hero > .v5-actions { position: relative; z-index: 1; }
@@ -95,8 +114,8 @@
 <main>
   <section class="v5-phero v5-phero--plein ar-hero" data-nav="dark" data-v5-trame data-hachures="5,0;6,1">
     <canvas class="argos-oeil" aria-hidden="true"></canvas>
-    <h1>Argos, <span>l'assistant qui cite ses sources</span></h1>
-    <p class="v5-phero__lede">Posez une question sur nos théâtres en langage courant. Argos répond à partir du seul corpus d'Algor Acces, renseignement terrain, sources ouvertes et veille, et relie chaque fait à l'extrait qui le porte.</p>
+    <h1>Argos, <span>anticiper à partir des faits</span></h1>
+    <p class="v5-phero__lede">Posez une question sur une zone ou un trajet, pour la semaine ou le trimestre à venir. Argos évalue le niveau de risque, dit dans quel sens la situation évolue et ce qui la ferait basculer. Chaque fait renvoie à l'extrait qui le porte.</p>
     <div class="v5-actions">
       <a class="btn-rect" href="/argos/recherche/">Poser une question</a>
       <a class="btn-outline" href="/offres/">Voir les offres</a>
@@ -105,7 +124,42 @@
     <a class="v5-defiler" href="#suite" aria-label="Défiler vers la suite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg></a>
   </section>
 
-  <section class="v5-sec" id="suite" data-nav="light" aria-labelledby="reponse-t">
+  <section class="v5-sec" id="suite" data-nav="light" aria-labelledby="anticipe-t">
+    <div class="sec-head">
+      <h2 id="anticipe-t">Ce qu'Argos anticipe</h2>
+      <p>Trois temps sont lus ensemble : ce qui dure, ce qui vient de se passer, ce qui peut arriver d'ici l'échéance de votre question.</p>
+    </div>
+    <div class="ar-frise" role="list">
+      <div class="ar-frise__axe">
+        <div class="ar-frise__t" role="listitem"><span class="ar-frise__k">Douze derniers mois</span><b>Le danger installé</b><p>Part des périodes qui ont connu un fait grave. Une zone dangereuse de longue date le reste, même après quelques semaines calmes.</p></div>
+        <div class="ar-frise__t" role="listitem"><span class="ar-frise__k">Soixante derniers jours</span><b>Le niveau de risque et sa tendance</b><p>Incidents récents pondérés par leur gravité et leur fraîcheur, comparés à la période précédente.</p></div>
+        <div class="ar-frise__t ar-frise__now" role="listitem"><span class="ar-frise__auj" aria-hidden="true">Aujourd'hui</span><span class="ar-frise__k">Votre horizon : semaine, mois, trimestre</span><b>Ce qui ferait basculer</b><p>Les signaux observés, tronçon par tronçon, qui pousseraient vers l'aggravation ou l'accalmie.</p></div>
+      </div>
+    </div>
+    <div class="v5-rows v5-rows--m">
+      <div class="v5-row"><span class="v5-row__name">Le risque sur votre trajet</span><span class="v5-row__d">Argos trace l'itinéraire entre les lieux de la question et retient les incidents survenus dans une bande de 25 km autour de la route, élargie quand les faits sont rares. Le trajet s'affiche sur la carte, tronçon par tronçon.</span></div>
+      <div class="v5-row"><span class="v5-row__name">Un calcul, pas une impression</span><span class="v5-row__d">Le niveau de risque est calculé par nos serveurs selon une règle fixe, sur les faits datés du corpus. Le modèle de langue ne l'estime jamais : il rédige, il ne chiffre pas.</span></div>
+      <div class="v5-row"><span class="v5-row__name">La fraîcheur de l'information</span><span class="v5-row__d">Le dernier fait connu sur la zone est daté. Quand il remonte à plus d'un mois, Argos le signale : un calme apparent peut n'être qu'un manque d'information.</span></div>
+      <div class="v5-row"><span class="v5-row__name">L'horizon de la question</span><span class="v5-row__d">« Cette semaine », « ce mois-ci », « d'ici l'été » : Argos ajuste la lecture du passé et les signaux à surveiller à l'échéance que vous posez.</span></div>
+    </div>
+  </section>
+
+  <section class="v5-sec v5-sec--band" data-nav="light" aria-labelledby="questions-t">
+    <div class="v5-split">
+      <div class="sec-head">
+        <h2 id="questions-t">Des questions de décision</h2>
+        <p>Argos répond aux questions que se pose un responsable sûreté ou un chef de mission avant de partir, dans ses propres mots.</p>
+      </div>
+      <ul class="ar-questions">
+        <li>Puis-je faire la route Bamako, Ségou, Mopti cette semaine ?</li>
+        <li>La situation autour de Goma va-t-elle se dégrader ce mois-ci ?</li>
+        <li>Quels risques sur l'axe Dori, Gorom-Gorom d'ici la fin du trimestre ?</li>
+        <li>Que s'est-il passé autour de Kidal depuis septembre ?</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="v5-sec" data-nav="light" aria-labelledby="reponse-t">
     <div class="sec-head">
       <h2 id="reponse-t">Une question, une réponse sourcée</h2>
     </div>
@@ -130,7 +184,8 @@
       <div class="v5-row"><span class="v5-row__name">Des réponses vérifiables</span><span class="v5-row__d">Un contrôle automatique supprime, avant affichage, toute phrase sans source, toute citation d'un extrait non retrouvé et tout chiffre absent des extraits cités.</span></div>
       <div class="v5-row"><span class="v5-row__name">Le terrain et l'actualité</span><span class="v5-row__d">Renseignement terrain, sources ouvertes, notes de veille, radios et presse locales, rapports cyber : le corpus est mis à jour toutes les heures.</span></div>
       <div class="v5-row"><span class="v5-row__name">Le statut de chaque fait</span><span class="v5-row__d">Corroboré par une source ouverte, non corroboré, source ouverte ou note d'analyse : le statut accompagne chaque extrait cité.</span></div>
-      <div class="v5-row"><span class="v5-row__name">La période qui compte</span><span class="v5-row__d">Demandez « aujourd'hui » ou « cette semaine » : Argos s'en tient à la période, et le dit quand le corpus n'a rien de récent sur le sujet.</span></div>
+      <div class="v5-row"><span class="v5-row__name">Un compte rendu prêt à transmettre</span><span class="v5-row__d">Objet, synthèse, situation, menace, positions en MGRS, sources cotées selon la grille OTAN : la réponse se range en note, exportable en PDF, KML ou GeoJSON.</span></div>
+      <div class="v5-row"><span class="v5-row__name">Le contexte de fond</span><span class="v5-row__d">Des agents spécialisés en questions militaires, histoire, politique, économie et anthropologie ajoutent le fond utile à la lecture, séparé des faits cités.</span></div>
       <div class="v5-row"><span class="v5-row__name">Des sources protégées</span><span class="v5-row__d">Argos ne dit rien de l'origine des renseignements. Une question sur un informateur ou un moyen de recueil est refusée avant même d'atteindre le modèle.</span></div>
     </div>
   </section>
@@ -142,7 +197,7 @@
     </div>
     <ul class="ar-list">
       <li>Il ne cherche pas sur le web et ne complète jamais avec des connaissances générales.</li>
-      <li>Il ne prédit pas : il restitue des faits datés, tels que le corpus les rapporte.</li>
+      <li>Il ne donne pas de probabilité chiffrée de ce qui va arriver. Testés sur les mois passés, de tels pourcentages n'étaient pas assez fiables : Argos dit ce que les faits indiquent et ce qui changerait la donne.</li>
       <li>Il ne révèle rien des sources humaines ni des moyens de recueil.</li>
       <li>Il ne remplace pas l'analyste : il l'aide à retrouver, situer et recouper l'information.</li>
     </ul>
@@ -154,9 +209,10 @@
     </div>
     <div class="v5-rows v5-rows--m">
       <div class="v5-row"><span class="v5-row__name">1. Recherche</span><span class="v5-row__d">Les extraits les plus proches de la question sont retrouvés dans le corpus, sur le théâtre et la période choisis.</span></div>
-      <div class="v5-row"><span class="v5-row__name">2. Rédaction</span><span class="v5-row__d">Un modèle de Mistral AI, fournisseur français dont les traitements sont réalisés dans l'Union européenne, rédige à partir de ces seuls extraits.</span></div>
-      <div class="v5-row"><span class="v5-row__name">3. Vérification</span><span class="v5-row__d">Chaque phrase est contrôlée par nos serveurs avant de vous parvenir. Ce qui n'est pas sourcé n'est pas affiché.</span></div>
-      <div class="v5-row"><span class="v5-row__name">4. Citation</span><span class="v5-row__d">Vous ouvrez l'extrait cité, ou son lieu sur la carte, pour vérifier par vous-même.</span></div>
+      <div class="v5-row"><span class="v5-row__name">2. Évaluation</span><span class="v5-row__d">Le niveau de risque, la tendance et les signaux de bascule sont calculés sur les faits datés de la zone, selon une règle fixe.</span></div>
+      <div class="v5-row"><span class="v5-row__name">3. Rédaction</span><span class="v5-row__d">Un modèle de Mistral AI, fournisseur français dont les traitements sont réalisés dans l'Union européenne, rédige à partir de ces seuls extraits.</span></div>
+      <div class="v5-row"><span class="v5-row__name">4. Vérification</span><span class="v5-row__d">Chaque phrase est contrôlée par nos serveurs avant de vous parvenir. Ce qui n'est pas sourcé n'est pas affiché.</span></div>
+      <div class="v5-row"><span class="v5-row__name">5. Citation</span><span class="v5-row__d">Vous ouvrez l'extrait cité, ou son lieu sur la carte, pour vérifier par vous-même.</span></div>
     </div>
   </section>
 
@@ -166,6 +222,7 @@
     </div>
     <div class="v5-faq">
       <details><summary>Qui peut utiliser Argos ?</summary><div class="v5-faq__a"><p>Les abonnés premium, depuis la carte et la page Veille, dans la limite de 30 questions par jour.</p></div></details>
+      <details><summary>Le niveau de risque est-il une prévision ?</summary><div class="v5-faq__a"><p>Non. C'est une mesure de la menace observée : incidents des soixante derniers jours autour de la zone ou du trajet, pondérés par leur gravité et leur fraîcheur, et rehaussés quand la zone est dangereuse depuis longtemps. La méthode est rappelée sous chaque réponse. Ce qui pourrait changer la situation est présenté à part, sous forme de signaux datés.</p></div></details>
       <details><summary>Argos peut-il se tromper ?</summary><div class="v5-faq__a"><p>Oui. Il ne voit qu'une sélection d'extraits et peut en manquer, ou mal les résumer. C'est pourquoi chaque fait est cité : la réponse se vérifie en un clic.</p></div></details>
       <details><summary>Que deviennent mes questions ?</summary><div class="v5-faq__a"><p>Elles sont transmises à Mistral AI avec les extraits retrouvés, puis journalisées 180 jours pour la sécurité du service, sans servir à vous profiler. Les réponses ne sont pas conservées. Le détail figure dans la <a href="/confidentialite/#ia">politique de confidentialité</a>.</p></div></details>
       <details><summary>Dans quelle langue répond Argos ?</summary><div class="v5-faq__a"><p>L'interface existe en français et en anglais. Les réponses sont rédigées en français, comme le corpus.</p></div></details>
@@ -174,7 +231,7 @@
 
   <section class="v5-sec ar-fin" data-nav="light" aria-labelledby="fin-t">
     <div class="sec-head">
-      <h2 id="fin-t">Interroger le corpus avec Argos</h2>
+      <h2 id="fin-t">Interroger Argos avant de décider</h2>
       <p>Argos est inclus dans l'accès premium, sur la carte et la page Veille.</p>
     </div>
     <div class="v5-actions">
