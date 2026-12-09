@@ -8,8 +8,7 @@
  *
  * À charger tôt dans <head>, en script classique :
  *   <script src="/shared/i18n.js?v=20261120a"></script>
- * Le sélecteur FR | EN se monte dans tout élément .lang-slot (vide) (plus de pastille flottante depuis le 09/12).
- * Choix mémorisé dans localStorage « algor-lang » ; ?lang=en ou ?lang=fr dans l'URL le force.
+ * Plus de sélecteur FR | EN visible depuis le 09/12 : site en français, ?lang=en dans l'URL affiche l'anglais.
  * Contenus non traduits volontairement : tout ce qui est sous [data-i18n-skip]
  * (notes d'analyse, extraits de sources, noms propres).
  *
@@ -23,8 +22,9 @@
 
   var lang = null;
   try { lang = new URLSearchParams(location.search).get('lang'); } catch (e) {}
-  if (lang === 'fr' || lang === 'en') { try { localStorage.setItem(CLE_STOCKAGE, lang); } catch (e) {} }
-  else { try { lang = localStorage.getItem(CLE_STOCKAGE); } catch (e) { lang = null; } }
+  // Sans sélecteur, un ancien choix « en » mémorisé bloquerait le visiteur en anglais : on l'efface.
+  // Seul ?lang=en dans l'URL affiche encore l'anglais, pour la page ouverte.
+  try { localStorage.removeItem(CLE_STOCKAGE); } catch (e) {}
   if (lang !== 'en') lang = 'fr';
   root.lang = lang;
   root.setAttribute('data-lang', lang);
@@ -140,14 +140,8 @@
     });
     return el;
   }
-  function monterSelecteurs() {
-    var slots = document.querySelectorAll('.lang-slot');
-    for (var i = 0; i < slots.length; i++) if (!slots[i].firstChild) slots[i].appendChild(toggle(false));
-    var flottant = document.querySelector('.lang-toggle--float');
-    var ancre = document.querySelector('.lang-slot .lang-toggle');
-    if (ancre && flottant) flottant.remove();
-    return !!ancre;
-  }
+  // Sélecteur FR | EN retiré de tout le site (09/12) : plus rien n'est monté dans les .lang-slot
+  function monterSelecteurs() { return false; }
 
   /* ── Traduction du DOM ── */
   var ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-tip'];
