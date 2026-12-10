@@ -10,6 +10,7 @@
   var K = { x: 111320 * Math.cos(45.76 * Math.PI / 180), y: 110540 };
   var MODE = { metro: 'Métro', funi: 'Funiculaire', tram: 'Tram' };
   var vide = { type: 'FeatureCollection', features: [] };
+  var ROT_MODELE = -90; // modèle construit le long de X (vers l'est) ; cap mesuré depuis le nord
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   function jourParis() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }); }
@@ -68,6 +69,7 @@
       if (zone) { alertes++; parZone[zone.nom] = (parZone[zone.nom] || 0) + 1; }
       r.info = info; r.zone = zone;
       var props = { n: r.n, l: r.l, c: info.c, alerte: zone ? zone.v : 0, rot: 90 - r.cap * 180 / Math.PI };
+      props.r3 = [0, 0, props.rot + ROT_MODELE];
       pts.push({ type: 'Feature', geometry: { type: 'Point', coordinates: r.p }, properties: props });
       if (avant[r.n] && (avant[r.n][0] !== r.p[0] || avant[r.n][1] !== r.p[1]))
         traces.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [avant[r.n], r.p] }, properties: { c: info.c } });
@@ -104,8 +106,17 @@
       paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 9, 15, 20, 17, 28], 'circle-color': 'rgba(220,38,38,0.14)', 'circle-stroke-color': '#DC2626', 'circle-stroke-width': 2.5, 'circle-pitch-alignment': 'map' } }, avant);
     map.addLayer({ id: 'rames', type: 'circle', source: 'rames',
       paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 8, 17, 14], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#FFFFFF',
-        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 16, 2.5], 'circle-pitch-alignment': 'map' } }, avant);
-    map.addLayer({ id: 'rames-cap', type: 'symbol', source: 'rames', minzoom: 12.5,
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 16, 2.5], 'circle-pitch-alignment': 'map',
+        // au-delà du zoom 14 la pastille s'efface au profit du modèle 3D (elle reste cliquable)
+        'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.6, 1, 14, 0.01], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 13.6, 1, 14, 0] } }, avant);
+    // Rames en 3D (modèles glTF par ligne, tools/surete-reseau/modele-rame.mjs) dès qu'on zoome.
+    Object.keys(data.lignes).forEach(function (l) { if (!map.hasModel || !map.hasModel('rame-' + l)) map.addModel('rame-' + l, new URL('modeles/rame-' + l + '.glb?v=20261210a', location.href).href); });
+    map.addLayer({ id: 'rames-3d', type: 'model', source: 'rames', minzoom: 13.5,
+      layout: { 'model-id': ['concat', 'rame-', ['get', 'l']] },
+      paint: { 'model-rotation': ['get', 'r3'], 'model-type': 'common-3d', 'model-cast-shadows': true,
+        'model-scale': ['interpolate', ['exponential', 1.6], ['zoom'], 13.5, ['literal', [3.2, 3.2, 3.2]], 15.5, ['literal', [1.7, 1.7, 1.7]], 17.5, ['literal', [1, 1, 1]]],
+        'model-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14, 1] } }, avant);
+    map.addLayer({ id: 'rames-cap', type: 'symbol', source: 'rames', minzoom: 12.5, maxzoom: 14,
       layout: { 'icon-image': 'rame-cap', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.45, 17, 0.95], 'icon-rotate': ['get', 'rot'],
         'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }, avant);
     ['rames', 'rames-cap'].forEach(function (id) {
@@ -192,7 +203,7 @@
   }
 
   function visibilite(v) {
-    ['rames', 'rames-alerte', 'rames-cap', 'rames-trace'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
+    ['rames', 'rames-alerte', 'rames-cap', 'rames-trace', 'rames-3d'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
     panneau.hidden = !v; bouton3d.hidden = !v;
   }
 
