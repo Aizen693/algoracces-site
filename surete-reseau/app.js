@@ -27,15 +27,22 @@
     ['Dégradation / vandalisme', '#6B8E23'],
     ['Usurpation / faux agents', '#B7791F'],
     ['Menace / appel en ligne', '#374151'],
-    ['Rumeur / désinformation', '#7C3AED']
+    ['Rumeur / désinformation', '#7C3AED'],
+    ['Rassemblement / manifestation', '#0369A1']
   ];
   var COULEUR = {}; CATS.forEach(function (c) { COULEUR[c[0]] = c[1]; });
   var PERIODES = [['tout', 'Tout'], ['30', '30 jours'], ['90', '90 jours'], ['365', '12 mois']];
   var STATUTS = { a_verifier: 'À vérifier', confirme: 'Confirmé', dementi: 'Démenti' };
+  // Agenda à risque : la couleur encode le niveau de vigilance.
+  var VIG = { 1: '#71717A', 2: '#D97706', 3: '#B91C1C' };
+  var VIG_LIB = { 1: 'Vigilance 1 · affluence ordinaire', 2: 'Vigilance 2 · forte affluence', 3: 'Vigilance 3 · affluence et tension' };
+  var AGENDA_OPTS = [['7', '7 jours'], ['0', 'Aujourd\'hui'], ['1', 'Demain'], ['14', '14 jours'], ['off', 'Masqué']];
+  var TYPES = { sport: 'Sport', concert: 'Concert ou spectacle', manifestation: 'Manifestation', festivite: 'Festivité', salon: 'Salon', autre: 'Événement' };
 
   var sb = null, map = null, popup = null;
-  var signaux = [], stations = [], lignesInfo = {}, ordreLignes = [];
+  var signaux = [], agenda = [], stations = [], lignesInfo = {}, ordreLignes = [];
   var filtre = { ligne: '', categorie: '', periode: 'tout', statut: 'actifs' };
+  var vueAgenda = '7';
   var enEdition = null, placement = false, posForm = null;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -45,6 +52,13 @@
   function lignesDe(s) { return String(s.ligne || '').split(/[,;\s]+/).map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean); }
   function dateFr(d) { if (!d) return ''; var p = String(d).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function cote(s) { return (s.fiabilite || '') + (s.credibilite || ''); }
+  function jourParis(n) { return new Date(Date.now() + (n || 0) * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }); }
+  function jourCourt(d) {
+    if (d === jourParis(0)) return 'Aujourd\'hui';
+    if (d === jourParis(1)) return 'Demain';
+    var x = new Date(d + 'T12:00:00');
+    return x.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+  }
 
   // ── Accès ─────────────────────────────────────────────────────────────
   function verrou(titre, texte, actions) {
@@ -132,6 +146,21 @@
       layout: { 'text-field': ['get', 'nom'], 'text-size': 12, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-optional': true },
       paint: { 'text-color': '#1C1D21', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } });
 
+    // Agenda : stations qui vont saturer (anneau) et lieux d'événement (losange de vigilance).
+    map.addSource('st-vig', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'st-vig', type: 'circle', source: 'st-vig', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 15, 11], 'circle-color': 'rgba(0,0,0,0)',
+      'circle-stroke-color': ['get', '_color'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 15, 3.5] } });
+    map.addSource('agenda', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'ag-halo', type: 'circle', source: 'agenda', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['*', 9, ['get', 'vig']], 15, ['*', 22, ['get', 'vig']]],
+      'circle-color': ['get', '_color'], 'circle-opacity': 0.14, 'circle-blur': 0.6 } });
+    map.addLayer({ id: 'ag-pt', type: 'symbol', source: 'agenda', layout: { 'text-field': '◆', 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 18, 15, 26], 'text-allow-overlap': true, 'text-ignore-placement': true },
+      paint: { 'text-color': ['get', '_color'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 } });
+    map.addLayer({ id: 'ag-lbl', type: 'symbol', source: 'agenda', minzoom: 12.5, layout: { 'text-field': ['get', 'lbl'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-max-width': 14, 'text-optional': true },
+      paint: { 'text-color': ['get', '_color'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 } });
+    map.on('click', 'ag-pt', function (e) { if (placement) return; var p = e.features[0].properties; ouvrirAgenda(p.lat, p.lon); });
+    map.on('mouseenter', 'ag-pt', function () { if (!placement) map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'ag-pt', function () { if (!placement) map.getCanvas().style.cursor = ''; });
+
     map.addSource('signaux', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'sig-glow', type: 'circle', source: 'signaux', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 10, 15, 26], 'circle-color': ['get', '_color'], 'circle-opacity': 0.12, 'circle-blur': 1 } });
     map.addLayer({ id: 'sig-ring', type: 'circle', source: 'signaux', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6, 15, 12], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': ['get', '_color'], 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.6 } });
@@ -146,6 +175,8 @@
   async function charger() {
     var r = await sb.from(TABLE).select('*').order('date_fait', { ascending: false }).limit(5000);
     if (r.error) { console.error(r.error); signaux = []; } else signaux = r.data || [];
+    var a = await sb.from('tcl_agenda').select('*').gte('date_debut', jourParis(0)).lte('date_debut', jourParis(14)).order('date_debut', { ascending: true }).limit(500);
+    if (a.error) { console.error(a.error); agenda = []; } else agenda = a.data || [];
     rendre();
   }
 
@@ -184,8 +215,36 @@
     return Object.keys(m).map(function (k) { return [k, m[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'fr', { numeric: true }); });
   }
 
+  function agendaVisible() {
+    if (vueAgenda === 'off') return [];
+    var de = jourParis(vueAgenda === '1' ? 1 : 0), a = jourParis(vueAgenda === '0' ? 0 : vueAgenda === '1' ? 1 : +vueAgenda);
+    return agenda.filter(function (e) { var fin = e.date_fin || e.date_debut; return e.date_debut <= a && fin >= de; })
+      .sort(function (x, y) { return x.date_debut.localeCompare(y.date_debut) || String(x.heure || '').localeCompare(String(y.heure || '')); });
+  }
+
+  function rendreAgendaCarte(ag) {
+    var parLieu = {}, parStation = {};
+    ag.forEach(function (e) {
+      if (e.lat != null && e.lon != null) {
+        var k = e.lat.toFixed(4) + ',' + e.lon.toFixed(4);
+        var g = parLieu[k] = parLieu[k] || { lat: e.lat, lon: e.lon, vig: 0, n: 0, lieu: e.lieu || e.titre };
+        g.vig = Math.max(g.vig, e.vigilance); g.n++;
+      }
+      (e.stations || []).forEach(function (n) { parStation[n] = Math.max(parStation[n] || 0, e.vigilance); });
+    });
+    map.getSource('agenda').setData({ type: 'FeatureCollection', features: Object.keys(parLieu).map(function (k) {
+      var g = parLieu[k];
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [g.lon, g.lat] },
+        properties: { lat: g.lat, lon: g.lon, vig: g.vig, _color: VIG[g.vig], lbl: g.lieu.replace(/ \(.*\)$/, '') + (g.n > 1 ? ' · ' + g.n + ' événements' : '') } };
+    }) });
+    map.getSource('st-vig').setData({ type: 'FeatureCollection', features: stations.filter(function (s) { return parStation[s.nom]; }).map(function (s) {
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { _color: VIG[parStation[s.nom]] } };
+    }) });
+  }
+
   function rendre() {
     var liste = filtres();
+    if (map.getSource('agenda')) rendreAgendaCarte(agendaVisible());
     if (map.getSource('signaux')) map.getSource('signaux').setData(geojson(liste));
     if (map.getLayer('lignes')) map.setPaintProperty('lignes', 'line-opacity', filtre.ligne ? ['case', ['==', ['get', 'ligne'], filtre.ligne], 0.95, 0.15] : 0.95);
     rendreBarre(liste);
@@ -219,6 +278,8 @@
     var stOpts = [['actifs', 'Hors démentis'], ['tous', 'Tous'], ['a_verifier', 'À vérifier'], ['confirme', 'Confirmés'], ['dementi', 'Démentis']];
     var stLib = stOpts.filter(function (x) { return x[0] === filtre.statut; })[0][1];
     bar.appendChild(jetonSelect('Statut', stLib, stOpts, filtre.statut === 'actifs' ? '' : filtre.statut, function (v) { filtre.statut = v || 'actifs'; rendre(); }));
+    var agLib = AGENDA_OPTS.filter(function (x) { return x[0] === vueAgenda; })[0][1];
+    bar.appendChild(jetonSelect('Agenda', agLib, AGENDA_OPTS, vueAgenda === '7' ? '' : vueAgenda, function (v) { vueAgenda = v || '7'; if (popup) popup.remove(); rendre(); }));
     if (filtre.ligne || filtre.categorie || filtre.periode !== 'tout' || filtre.statut !== 'actifs') {
       var rz = document.createElement('button'); rz.type = 'button'; rz.className = 'builder-reset'; rz.textContent = 'Tout effacer';
       rz.onclick = function () { filtre = { ligne: '', categorie: '', periode: 'tout', statut: 'actifs' }; rendre(); };
@@ -270,8 +331,8 @@
     el.className = ouvert ? 'ana-open' : '';
     el.innerHTML = '<div class="ana-head" role="button" tabindex="0"><span class="ana-title">Lecture</span><span class="ana-badge">' + liste.length + '</span>' +
       '<span class="ana-caret"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg></span></div>' +
-      '<div class="ana-body"><div class="sr-phrase">' + phrase(liste) + '</div>' + (function () {
-        var n = signaux.filter(function (x) { return x.statut === 'a_verifier' && x.origine === 'collecte'; }).length;
+      '<div class="ana-body">' + sectionAgenda() + '<div class="sr-phrase">' + phrase(liste) + '</div>' + (function () {
+        var n = signaux.filter(function (x) { return x.statut === 'a_verifier' && (x.origine === 'collecte' || x.origine === 'reseaux'); }).length;
         return n && filtre.statut !== 'a_verifier' ? '<button type="button" class="sr-a-valider" id="sr-a-valider">' + n + (n > 1 ? ' signaux' : ' signal') + ' de la collecte à valider</button>' : '';
       })() +
       barres('Par catégorie', parCat, parCat.length, { type: 'categorie', actif: filtre.categorie, couleur: function (k) { return COULEUR[k] || '#1C1D21'; } }) +
@@ -279,6 +340,9 @@
       barres('Stations les plus touchées', parStation, parStation.length, { type: 'station', couleur: function () { return '#1C1D21'; } }) +
       '<div class="sr-note">Cotation OTAN : fiabilité de la source (A à F) et crédibilité de l\'information (1 à 6), saisies par l\'analyste. Tracé du réseau : SYTRAL Mobilités, données ouvertes.</div></div>';
     el.querySelector('.ana-head').onclick = function () { el.classList.toggle('ana-open'); };
+    el.querySelectorAll('.sr-ag-row').forEach(function (b) {
+      b.onclick = function () { var e = agenda.filter(function (x) { return x.id === b.dataset.id; })[0]; if (e) ouvrirAgenda(e.lat, e.lon, e); };
+    });
     if ($('sr-a-valider')) $('sr-a-valider').onclick = function () { filtre = { ligne: '', categorie: '', periode: 'tout', statut: 'a_verifier' }; rendre(); };
     el.querySelectorAll('.ana-row-clic').forEach(function (row) {
       row.onclick = function () {
@@ -307,13 +371,63 @@
         '<button type="button" class="news-open-pt" data-id="' + esc(s.id) + '"><span class="news-main">' +
         '<span class="news-top"><span class="news-type">' + esc(s.titre) + '</span><span class="news-when">' + dateFr(s.date_fait) + '</span></span>' +
         '<span class="news-top"><span class="news-actor">' + esc(s.categorie) + '</span>' + (cote(s) ? '<span class="sr-cote">' + esc(cote(s)) + '</span>' : '') + '</span>' +
-        '<span class="news-top"><span class="sr-statut">' + esc(lieu || 'Lieu non précisé') + (s.lat == null ? ' · non placé' : '') + '</span><span class="sr-statut' + (s.statut === 'a_verifier' ? ' sr-av' : '') + '">' + (s.origine === 'collecte' ? 'Collecte · ' : '') + esc(STATUTS[s.statut] || '') + '</span></span>' +
+        '<span class="news-top"><span class="sr-statut">' + esc(lieu || 'Lieu non précisé') + (s.lat == null ? ' · non placé' : '') + '</span><span class="sr-statut' + (s.statut === 'a_verifier' ? ' sr-av' : '') + '">' + (s.origine === 'collecte' ? 'Presse · ' : s.origine === 'reseaux' ? 'Telegram · ' : '') + esc(STATUTS[s.statut] || '') + '</span></span>' +
         '</span></button></div>';
     });
     el.innerHTML = h + '</div>';
     el.querySelector('.news-head').onclick = function () { el.classList.toggle('news-open'); };
     $('sr-ajout').onclick = function () { ouvrirDialogue(null); };
     el.querySelectorAll('.news-open-pt').forEach(function (b) { b.onclick = function () { ouvrirFiche(b.dataset.id, true); }; });
+  }
+
+  // ── Agenda : section du panneau et fiche ──────────────────────────────
+  function sectionAgenda() {
+    if (vueAgenda === 'off') return '';
+    var ag = agendaVisible();
+    var lib = AGENDA_OPTS.filter(function (x) { return x[0] === vueAgenda; })[0][1].toLowerCase();
+    var h = '<div class="ana-sec sr-ag"><div class="ana-sec-h"><span class="ana-sec-t">À venir · ' + esc(lib) + ' <span class="ana-sec-n">' + ag.length + '</span></span><a class="sr-bulletin" href="bulletin/" target="_blank" rel="noopener">Bulletin du jour</a></div>';
+    if (!ag.length) return h + '<div class="sr-ag-vide">Aucun événement à risque repéré.</div></div>';
+    var max = Math.max.apply(null, ag.map(function (e) { return e.vigilance; }));
+    var aujourd = ag.filter(function (e) { return e.date_debut <= jourParis(0); });
+    if (aujourd.length) {
+      var m = Math.max.apply(null, aujourd.map(function (e) { return e.vigilance; }));
+      h += '<div class="sr-ag-jour" style="--v:' + VIG[m] + '">Aujourd\'hui : ' + esc(VIG_LIB[m].toLowerCase()) + '</div>';
+    } else if (max >= 2) {
+      h += '<div class="sr-ag-jour" style="--v:' + VIG[max] + '">Pic de la période : ' + esc(VIG_LIB[max].toLowerCase()) + '</div>';
+    }
+    ag.slice(0, 12).forEach(function (e) {
+      h += '<button type="button" class="sr-ag-row" data-id="' + esc(e.id) + '" style="--v:' + VIG[e.vigilance] + '">' +
+        '<span class="sr-ag-v">' + e.vigilance + '</span><span class="sr-ag-txt"><span class="sr-ag-t">' + esc(e.titre) + '</span>' +
+        '<span class="sr-ag-m">' + esc(jourCourt(e.date_debut)) + (e.heure ? ' · ' + esc(e.heure) : '') + ((e.stations || []).length ? ' · ' + esc(e.stations.slice(0, 2).join(', ')) : '') + '</span></span></button>';
+    });
+    if (ag.length > 12) h += '<div class="sr-ag-vide">Et ' + (ag.length - 12) + ' autres : réduire la période.</div>';
+    return h + '</div>';
+  }
+
+  function ouvrirAgenda(lat, lon, seul) {
+    var ag = agendaVisible().filter(function (e) { return seul ? e.id === seul.id : (e.lat != null && Math.abs(e.lat - lat) < 1e-4 && Math.abs(e.lon - lon) < 1e-4); });
+    if (!ag.length) return;
+    var row = function (k, v, cls) { return v ? '<div class="popup-row' + (cls ? ' ' + cls : '') + '"><span class="popup-key">' + k + '</span><span class="popup-val">' + v + '</span></div>' : ''; };
+    var vmax = Math.max.apply(null, ag.map(function (e) { return e.vigilance; }));
+    var html = '<div class="popup-header"><span class="popup-dot-bar" style="background:' + VIG[vmax] + '"></span><span class="popup-actor">' + esc(ag[0].lieu || TYPES[ag[0].type] || 'Événement') + '</span></div><div class="popup-body">';
+    ag.forEach(function (e, i) {
+      var src = urlSure(e.source_url);
+      html += (i ? '<div class="sr-ag-sep"></div>' : '') +
+        row('Événement', esc(e.titre)) +
+        row('Quand', '<span class="popup-mono">' + esc(jourCourt(e.date_debut)) + ' ' + dateFr(e.date_debut) + (e.heure ? ' · ' + esc(e.heure) : '') + '</span>') +
+        row('Type', esc(TYPES[e.type] || e.type)) +
+        row('Vigilance', '<span class="sr-vig" style="--v:' + VIG[e.vigilance] + '">' + esc(VIG_LIB[e.vigilance]) + '</span>') +
+        row('Pourquoi', esc(e.motif), 'popup-desc') +
+        row('Stations', esc((e.stations || []).join(', ')) + ((e.lignes || []).length ? ' <span class="popup-mono">(' + esc(e.lignes.join(', ')) + ')</span>' : '')) +
+        ((e.source_nom || src) ? '<div class="popup-sources"><span>Source</span>' + (src ? '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' + esc(e.source_nom || 'Lien') + '</a>' : '<span>' + esc(e.source_nom) + '</span>') + '</div>' : '');
+    });
+    html += '</div>';
+    if (popup) popup.remove();
+    var pos = ag[0].lat != null ? [ag[0].lon, ag[0].lat] : null;
+    if (!pos) { var st = (ag[0].stations || []).map(stationParNom).filter(Boolean)[0]; if (st) pos = [st.lon, st.lat]; }
+    if (!pos) pos = [4.8357, 45.7578];
+    map.flyTo({ center: pos, zoom: Math.max(map.getZoom(), 13.5), offset: [0, -200] });
+    popup = new mapboxgl.Popup({ className: 'humint-popup', maxWidth: '380px', offset: 14, anchor: 'top' }).setLngLat(pos).setHTML(html).addTo(map);
   }
 
   // ── Fiche (popup) ─────────────────────────────────────────────────────
@@ -336,6 +450,7 @@
       ((s.source_nom || src) ? '<div class="popup-sources"><span>Source</span>' + (src ? '<a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">' + esc(s.source_nom || 'Lien') + '</a>' : '<span>' + esc(s.source_nom) + '</span>') + '</div>' : '') +
       '<div class="sr-fiche-act">' + (s.statut === 'a_verifier' ? '<button type="button" data-act="confirme">Confirmer</button><button type="button" data-act="dementi">Démentir</button>' : '') +
       '<button type="button" data-act="modifier">Modifier</button></div>' +
+      (s.origine === 'reseaux' ? '<div class="sr-origine">Relevé sur un canal Telegram public. Source et information non évaluées (F6) : à recouper avant toute diffusion.</div>' : '') +
       (s.origine === 'collecte' ? '<div class="sr-origine">Trouvé par la collecte automatique. Cote de crédibilité provisoire : 2 si plusieurs médias le rapportent, 3 sinon.</div>' : '') + '</div>';
     if (popup) popup.remove();
     if (s.lat == null) { ouvrirDialogue(s); return; }

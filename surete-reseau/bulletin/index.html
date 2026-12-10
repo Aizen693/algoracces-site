@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" class="bl-attente">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bulletin sûreté réseau · Algor Acces</title>
+<!-- Bulletin quotidien imprimable, réservé aux comptes admin. Aucune donnée dans la page :
+     tout est lu dans Supabase (tcl_signaux, tcl_agenda), dont la RLS n'ouvre la lecture qu'à is_admin(). -->
+<script type="module" src="/shared/site-auth.js?v=20261124a"></script>
+<link rel="stylesheet" href="/shared/home/fonts-display.css?v=20261104c" />
+<link rel="stylesheet" href="/shared/v5/v5.css?v=20261120a" />
+<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.24.0/mapbox-gl.css">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.24.0/mapbox-gl.js"></script>
+<link rel="stylesheet" href="bulletin.css?v=20261210a" />
+</head>
+<body>
+<div id="bl-verrou" role="status" aria-live="polite"><b id="bl-verrou-t">Vérification de l'accès…</b><p id="bl-verrou-p"></p><div id="bl-verrou-a"></div></div>
+
+<main id="bl">
+  <header class="bl-tete">
+    <div class="bl-marque">
+      <svg viewBox="0 0 100 100" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16 90 L28 90 L46.4 40 L34.4 40 Z M74 90 L86 90 L75 62 L63 62 Z M50 5 L59 14 L50 23 L41 14 Z"/></svg>
+      <span>Algor Acces</span>
+    </div>
+    <div class="bl-actions"><a href="../">Retour à la carte</a><button type="button" id="bl-imprimer">Imprimer ou PDF</button></div>
+  </header>
+  <h1>Bulletin sûreté réseau TCL</h1>
+  <p class="bl-date" id="bl-date"></p>
+
+  <section class="bl-vig" id="bl-vig"></section>
+  <section class="bl-lecture"><h2>Lecture</h2><ul id="bl-lecture"></ul></section>
+
+  <section><h2>Aujourd'hui et demain</h2><div id="bl-ag-proche"></div></section>
+  <section class="bl-carte-s"><div id="bl-carte"></div><p class="bl-legende" id="bl-legende"></p></section>
+  <section><h2>Faits signalés · 48 heures</h2><div id="bl-signaux"></div></section>
+  <section><h2>Semaine à venir</h2><div id="bl-ag-semaine"></div></section>
+  <section><h2>En attente de validation</h2><div id="bl-attente"></div></section>
+
+  <footer class="bl-pied">
+    Veille en sources ouvertes (presse, programmation des salles, calendriers sportifs, canaux Telegram publics), triée par Mistral et validée par un analyste.
+    Cotation OTAN : fiabilité de la source (A à F), crédibilité de l'information (1 à 6) ; F6 = non évalué. Les signaux « à vérifier » ne sont pas établis.
+    Tracé du réseau : SYTRAL Mobilités, données ouvertes. Document à usage interne.
+  </footer>
+</main>
+<script src="bulletin.js?v=20261210b"></script>
+</body>
+</html>

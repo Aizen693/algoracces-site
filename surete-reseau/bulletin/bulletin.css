@@ -1,0 +1,48 @@
+/* Bulletin sûreté réseau : page A4, encre sur papier, une couleur = un niveau de vigilance. */
+html,body{margin:0;background:#EDEDEF;color:var(--ink,#1C1D21);font:400 14px/1.5 var(--sans,system-ui,sans-serif)}
+.bl-attente #bl{display:none}
+#bl-verrou{max-width:440px;margin:18vh auto;background:#fff;border:1px solid var(--line,#E4E4E7);border-radius:4px;padding:22px 24px}
+#bl-verrou b{display:block;font-weight:500;font-size:17px;margin-bottom:6px}
+#bl-verrou p{margin:0 0 12px;color:var(--muted,#71717A)}
+html:not(.bl-attente) #bl-verrou{display:none}
+#bl-verrou button,.bl-actions button{height:34px;padding:0 14px;border:1px solid var(--ink,#1C1D21);border-radius:2px;background:var(--ink,#1C1D21);color:#fff;cursor:pointer;font:500 13px var(--sans,system-ui)}
+
+#bl{max-width:210mm;margin:24px auto;background:#fff;padding:16mm 16mm 12mm;box-sizing:border-box;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
+.bl-tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.bl-marque{display:flex;align-items:center;gap:8px;font:500 14px var(--sans)}
+.bl-actions{display:flex;align-items:center;gap:14px;font-size:13px}
+.bl-actions a{color:var(--muted,#71717A)}
+h1{font:500 26px/1.15 var(--sans);letter-spacing:-.02em;margin:0}
+.bl-date{margin:4px 0 18px;color:var(--muted,#71717A);font-size:13px}
+h2{font:500 12px/1 var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#71717A);margin:0 0 8px}
+section{margin:0 0 18px;break-inside:avoid}
+
+.bl-vig{display:flex;gap:14px;align-items:center;padding:12px 14px;border-left:5px solid var(--v);background:color-mix(in srgb,var(--v) 7%,#fff)}
+.bl-vig-n{font:500 34px/1 var(--mono,monospace);color:var(--v)}
+.bl-vig-t{font:500 16px/1.3 var(--sans)}
+.bl-vig-s{font-size:13px;color:var(--muted,#71717A)}
+.bl-lecture ul{margin:0;padding-left:18px}
+.bl-lecture li{margin:0 0 4px}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font:500 11px var(--sans);color:var(--muted,#71717A);border-bottom:1px solid var(--ink,#1C1D21);padding:4px 6px}
+td{border-bottom:1px solid var(--line,#E4E4E7);padding:6px;vertical-align:top}
+td.n{white-space:nowrap;font-family:var(--mono,monospace);font-size:11.5px}
+.bl-v{display:inline-block;min-width:18px;padding:1px 5px;border-radius:2px;background:var(--v);color:#fff;font:500 11px/1.5 var(--mono,monospace);text-align:center}
+.bl-m{display:block;color:var(--muted,#71717A);font-size:11.5px;margin-top:2px}
+.bl-vide{color:var(--muted,#71717A);font-size:13px;margin:0}
+.bl-c{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px}
+.bl-av{font-weight:500}
+
+#bl-carte{height:88mm;border:1px solid var(--line,#E4E4E7)}
+.bl-legende{font-size:11.5px;color:var(--muted,#71717A);margin:6px 0 0}
+.bl-pied{margin-top:20px;padding-top:10px;border-top:1px solid var(--line,#E4E4E7);font-size:10.5px;line-height:1.5;color:var(--muted,#71717A)}
+
+@media print{
+  @page{size:A4;margin:10mm}
+  html,body{background:#fff}
+  #bl{margin:0;padding:0;box-shadow:none;max-width:none}
+  .bl-actions{display:none}
+  .mapboxgl-ctrl-bottom-right,.mapboxgl-ctrl-bottom-left{display:none}
+  a{color:inherit;text-decoration:none}
+}
