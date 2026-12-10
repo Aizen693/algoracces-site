@@ -57,7 +57,7 @@
     '.aj-hud.aj-replie{width:auto;padding:8px 14px}',
     '@media (max-width:600px){.aj-ecrire .aj-micro{padding:0 11px}.aj-ecrire .aj-micro span{display:none}.aj-recents button{font-size:13px}}',
     '.bs-toile[data-accueil] .bs-recherche{display:none}',
-    '.aj-scene.aj-part{opacity:0;transition:opacity .7s var(--ease) .15s}',
+    '.aj-scene.aj-part{opacity:0;transition:opacity .38s var(--ease)}',
     '.aj-haut{display:flex;align-items:center;justify-content:space-between;padding:22px 28px}',
     '.aj-titre{display:flex;align-items:center;gap:12px}.aj-titre svg{width:26px;height:26px}',
     '.aj-titre b{display:block;font-weight:500;font-size:15px;letter-spacing:.02em}.aj-titre small{display:block;font-size:12px;color:var(--on-night-2,#A8A9AD)}',
@@ -379,15 +379,15 @@
   function taper(texte) {
     return new Promise(function (ok) {
       if (calmes) { textes('Question reçue', texte); return ok(); }
-      var i = 0, pas = Math.max(1, Math.round(texte.length / 40));
-      var h = setInterval(function () { i = Math.min(texte.length, i + pas); textes('Question reçue', texte.slice(0, i)); if (i >= texte.length) { clearInterval(h); setTimeout(ok, 380); } }, 22);
+      var i = 0, pas = Math.max(1, Math.ceil(texte.length / 12));   /* 10/12/2026 : ~0,3 s au lieu de ~1,3 s */
+      var h = setInterval(function () { i = Math.min(texte.length, i + pas); textes('Question reçue', texte.slice(0, i)); if (i >= texte.length) { clearInterval(h); setTimeout(ok, 120); } }, 22);
     });
   }
 
   /* ─────────── La question part vers l'arbre ─────────── */
   function lancer(q) {
     q = String(q || '').replace(/\s+/g, ' ').trim(); if (q.length < 3) return;
-    S.attente = true;
+    S.attente = true; S.dejaDit = false;
     /* 10/12/2026 : une commande (ouvrir l'arbre, la carte, le premier article…) s'exécute tout de suite : pas d'œil
        qui part, pas de corrélation, l'arbre ne se redéploie pas */
     if (window.argosCommande && window.argosCommande(q)) {
@@ -404,7 +404,7 @@
     };
     if (!scene.hidden) {
       scene.classList.add('aj-part');
-      setTimeout(function () { scene.hidden = true; scene.classList.remove('aj-part', 'aj-la', 'aj-accueil'); dock.hidden = false; partir(); }, calmes ? 0 : 650);
+      setTimeout(function () { scene.hidden = true; scene.classList.remove('aj-part', 'aj-la', 'aj-accueil'); dock.hidden = false; partir(); }, calmes ? 0 : 380);
     } else { dock.hidden = false; partir(); }
   }
   /* toute question posée pendant une session active (barre du haut comprise) sera lue à voix haute */
@@ -432,8 +432,18 @@
     if (s.length > 1450) { s = s.slice(0, 1450); var k = s.lastIndexOf('. '); if (k > 300) s = s.slice(0, k + 1); }
     return s;
   }
+  /* 10/12/2026 (fluidité) : question dictée : Argos commence à parler dès son premier paragraphe, pendant que la
+     suite de la réponse s'écrit et que l'arbre se range */
+  window.addEventListener('argos:premier', function (ev) {
+    var d = ev.detail || {};
+    if (!S.attente || !S.actif || !S.dicte || !S.voixOn) return;
+    var s = pointDeSituation({ texte: d.texte, risque: d.risque, itineraires: d.itineraires, nbH: 0, nbS: 0 });
+    if (!s) return;
+    S.dejaDit = true; parler(s);
+  });
   window.addEventListener('argos:fin', function (ev) {
     var d = ev.detail || {};
+    if (S.dejaDit) { S.dejaDit = false; finHud(d); S.attente = false; S.dicte = false; return; }
     finHud(d);
     if (!S.attente || !S.actif) return;
     S.attente = false;
@@ -446,7 +456,7 @@
       return;
     }
     if (!dicte && !d.erreur) { mode('repos', 'Argos', ''); dChamp.value = d.question || ''; return; }
-    if (S.voixOn && dicte && s) parler(s); else { mode('repos', 'Réponse prête', s); if (S.conversation) setTimeout(function () { if (S.mode === 'repos' && S.actif) ecouter(); }, 1200); }
+    if (S.voixOn && dicte && s) parler(s); else { mode('repos', 'Réponse prête', s); if (S.conversation) setTimeout(function () { if (S.mode === 'repos' && S.actif) ecouter(); }, 450); }
   });
 
   async function parler(texte) {

@@ -2601,7 +2601,7 @@
   async function lancerArgos(question, rejeu) {
     centreArgos = true; ouvrirToile('Argos'); centreArgos = false; toile.classList.add('bs-argos'); toile.classList.add('bs-sans-question');
     etat('Recherche dans le corpus', true); panneauArgos(question);
-    var monJeu = jeu, parN = {}, texte = '', nbH = 0, nbS = 0, finPousse = 0;
+    var monJeu = jeu, parN = {}, texte = '', nbH = 0, nbS = 0, finPousse = 0, premierDit = false;
     argosDonnees = { question: question, extraits: [], texte: '', agents: {}, cites: [], fin: null, fiabilite: null };
     var dansFil = !!(rejeu && rejeu.fil);
     if (dansFil) etapeFil = rejeu.indice;
@@ -2610,8 +2610,11 @@
     var precedentes = dansFil ? [] : (fil.length > 4 ? [fil[0]].concat(fil.slice(-3)) : fil).map(function (e) { return e.question; });
     if (dansFil) blocFil();
     var arret = function (msg) { if (monJeu !== jeu) return; var z = $('bs-argos-texte'); if (z && !texte) z.appendChild(el('p', { text: msg })); terminer(msg); window.dispatchEvent(new CustomEvent('argos:fin', { detail: { question: question, erreur: msg } })); };
-    await attendre(1500);   /* le temps que le squelette de l'arbre se pose, rejeu compris */
-    var j = rejeu ? 'rejeu' : await jetonArgos();
+    /* 10/12/2026 (fluidité) : la session se vérifie pendant que le squelette se pose, et la question part au bout de
+       0,4 s au lieu de 1,5 s ; le serveur met de toute façon une seconde à chercher */
+    var pJeton = rejeu ? Promise.resolve('rejeu') : jetonArgos();
+    await attendre(rejeu ? 1500 : 400);
+    var j = await pJeton;
     if (monJeu !== jeu) return;
     if (!j && EN_LIGNE && window.algorAuth && window.algorAuth.openLogin) window.algorAuth.openLogin('login');   /* le portail du site ouvre la connexion */
     if (!j) { arret(EN_LIGNE ? 'Connectez-vous avec votre compte abonné pour interroger Argos.' : 'Session abonné absente sur cette adresse. Ouvrez la carte (localhost:8768/carte/), connectez-vous, puis revenez poser la question.'); return; }
@@ -2638,7 +2641,7 @@
           if (ev === 'extraits') {
             var pe = $('bs-pan-etape'); if (pe) pe.textContent = donnee.length + ' extraits retrouvés, rédaction';
             etat(donnee.length + ' extraits retrouvés, rédaction de la réponse', true);
-            argosDonnees.extraits = donnee; finPousse = Date.now() + donnee.length * 140;
+            argosDonnees.extraits = donnee; var pasX = Math.max(35, Math.min(140, 1800 / Math.max(1, donnee.length))); finPousse = Date.now() + donnee.length * pasX;
             donnee.forEach(function (x) { if (x.categorie === 'humint') nbH++; else nbS++; });
             /* les agents piochent dans leur socle, à partir de la question et des métadonnées des extraits (jamais leur texte) */
             promesseAgents = (rejeu ? Promise.resolve(new Response(JSON.stringify({ agents: rejeu.agents || {}, date: rejeu.date || '' }))) : fetch(EN_LIGNE ? URL_AGENTS : '/api/pioche', { method: 'POST', headers: EN_LIGNE ? { Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: question, extraits: donnee.map(function (x) { return { type: x.type, lieu: x.lieu, pays: x.pays, date: x.date }; }) }) })
@@ -2655,10 +2658,16 @@
                 else { var ti = (x.source && x.source.nom) || x.titre || STATUTS_ARGOS[x.statut] || 'Source'; n2 = noeud('source', 0, 0, '<b>' + String(x.n) + '</b>', ti, x.date || '', B.veille, true); n2.el.setAttribute('data-verif', 'validee'); marque(n2, (x.source && x.source.cote) || '?', 'Cote ' + coteTexte(x.source && x.source.cote)); }
                 n2.donnees = { argos: x, cite: false, faits: [] }; n2.el.setAttribute('data-argos', ''); parN[x.n] = n2;
                 (texte.match(/\[(\d{1,3}(?:,\s*\d{1,3})*)\]/g) || []).join(',').replace(/\d+/g, function (num) { if (parN[num]) { parN[num].donnees.cite = true; parN[num].el.setAttribute('data-cite', ''); } });
-              }, k * 140);
+              }, k * pasX);
             });
           } else if (ev === 'texte') {
             texte += donnee.t; ecrireArgos(texte, parN);
+            /* 10/12/2026 : dès que le premier paragraphe est complet, la voix peut commencer à répondre (argos-jarvis.js)
+               sans attendre la fin de la rédaction */
+            if (!premierDit && /\S[\s\S]*\n\s*\n?\S/.test(texte.trim()) || (!premierDit && (texte.match(/[.!?](\s*\[[\d,\s]+\])?\s/g) || []).length >= 3)) {
+              premierDit = true;
+              window.dispatchEvent(new CustomEvent('argos:premier', { detail: { question: question, texte: texte.split(/\n+/)[0], risque: argosDonnees.risque || null, itineraires: argosDonnees.itineraires || null } }));
+            }
             (donnee.t.match(/\d{1,3}(?=[\],])/g) || []).forEach(function (num) { if (parN[num]) { parN[num].donnees.cite = true; parN[num].el.setAttribute('data-cite', ''); } });
           } else if (ev === 'fiabilite') { argosDonnees.fiabilite = donnee; }
           else if (ev === 'risque') { argosDonnees.risque = donnee; blocRisque(donnee); }
@@ -2992,6 +3001,6 @@
   (function () { var id = new URLSearchParams(location.search).get('enquete'); if (id && /^[0-9a-f-]{36}$/i.test(id)) setTimeout(function () { ouvrirEnquete(id); }, EN_LIGNE ? 1200 : 300); })();
 })();
 </script>
-<script src="/shared/argos-jarvis.js?v=20261210c" defer></script>
+<script src="/shared/argos-jarvis.js?v=20261210d" defer></script>
 </body>
 </html>
