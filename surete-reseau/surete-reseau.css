@@ -105,3 +105,7 @@ html:not(.sr-attente) #sr-verrou{display:none}
 .sr-vig{display:inline-block;padding:1px 6px;border-radius:2px;background:var(--v);color:#fff;font:500 11px/1.5 var(--sans)}
 .sr-bulletin{font:500 12px var(--sans);color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:2px;padding:4px 8px}
 .sr-bulletin:hover{border-color:var(--ink)}
+
+/* Co-marquage TCL à côté du A */
+#header .brand .sr-sep{display:block;width:1px;height:20px;background:currentColor;opacity:.35}
+#header .brand .sr-tcl{display:block;height:17px;width:auto;flex:none}

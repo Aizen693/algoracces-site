@@ -46,3 +46,6 @@ td.n{white-space:nowrap;font-family:var(--mono,monospace);font-size:11.5px}
   .mapboxgl-ctrl-bottom-right,.mapboxgl-ctrl-bottom-left{display:none}
   a{color:inherit;text-decoration:none}
 }
+
+.bl-marque .sr-sep{display:block;width:1px;height:16px;background:currentColor;opacity:.3}
+.bl-marque .sr-tcl{display:block;height:14px;width:auto;flex:none}
