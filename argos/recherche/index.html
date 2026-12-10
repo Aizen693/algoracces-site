@@ -2817,9 +2817,158 @@
     $('bs-carte').removeAttribute('src');
     accueil();
   });
+  /* 10/12/2026 : Argos obéit aussi à des commandes, comme un Jarvis (Gaspar : « il n'a qu'une tâche en tête »).
+     « Ouvre la cartographie et montre les points de décembre au Mali » ouvre la vraie carte réglée sur le pays et la
+     période, sans recherche ni quota ; « ouvre les notes », « reviens à l'arbre », « nouvelle enquête »… Tout ce qui
+     demande une analyse (risque, pourquoi, route, évolution) reste une question posée au corpus. */
+  var PAYS_CARTE = [];
+  fetch('/carte/countries.json').then(function (r) { return r.json(); }).then(function (j) { PAYS_CARTE = (j.countries || []).map(function (c) { return c.name; }); }).catch(function () {});
+  var NOMS_MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+  function isoJour(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function periodeDe(q) {
+    var auj = new Date(), an = q.match(/\b(20\d\d)\b/);
+    for (var m = 0; m < 12; m++) {
+      if (new RegExp('\\b' + NOMS_MOIS[m] + '\\b').test(q)) {
+        var y = an ? +an[1] : (m > auj.getMonth() ? auj.getFullYear() - 1 : auj.getFullYear());
+        var fin = new Date(y, m + 1, 0); if (fin > auj) fin = auj;
+        return { from: isoJour(new Date(y, m, 1)), to: isoJour(fin), libelle: NOMS_MOIS[m].replace('fevrier', 'février').replace('aout', 'août').replace('decembre', 'décembre') + ' ' + y };
+      }
+    }
+    var n = q.match(/(\d{1,3})\s*(derniers?\s*)?(jours?|semaines?|mois)/);
+    if (n && /dernier|depuis|ces|les/.test(q)) { var j = +n[1] * (/semaine/.test(n[3]) ? 7 : /mois/.test(n[3]) ? 30 : 1); return { from: isoJour(new Date(auj - j * 864e5)), to: isoJour(auj), libelle: n[1] + ' derniers ' + n[3].replace(/s?$/, 's').replace('moiss', 'mois') }; }
+    if (/cette semaine|7 derniers/.test(q)) return { from: isoJour(new Date(auj - 7 * 864e5)), to: isoJour(auj), libelle: '7 derniers jours' };
+    if (/ce mois/.test(q)) return { from: isoJour(new Date(auj.getFullYear(), auj.getMonth(), 1)), to: isoJour(auj), libelle: NOMS_MOIS[auj.getMonth()].replace('decembre', 'décembre') + ' ' + auj.getFullYear() };
+    if (an && /\ben 20\d\d\b|\bdepuis 20\d\d\b/.test(q)) { var f = new Date(+an[1], 11, 31); if (f > auj) f = auj; return { from: an[1] + '-01-01', to: isoJour(f), libelle: an[1] }; }
+    return null;
+  }
+  function commandeDe(brut) {
+    var q = ' ' + sansAccent(brut).toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/^\s*(ok|okay|dis|hey|bon)?\s*argos\s+/, '').trim() + ' ';
+    if (/\b(nouvelle enquete|recommence|efface tout|retour a l accueil|reviens a l accueil)\b/.test(q)) return { type: 'accueil' };
+    /* 10/12/2026 : agir sur la réponse affichée : « ouvre-moi le premier article », « résume la source 3 »,
+       « lis-moi le deuxième fait », « relis la réponse » */
+    var sujet = q.match(/\b(articles?|sources?|extraits?|liens?|infos?|informations?|faits?|depeches?|papiers?)\b/);
+    var agir = /\b(ouvre|ouvrir|lis|lire|relis|montre|affiche|resume|resumer|synthese|synthetise|detaille|parle moi|c est quoi|explique moi|donne moi)\b/.test(q);
+    if (sujet && agir && !/\b(pays|carte|carto)\b/.test(q)) {
+      var rang = null, num = q.match(/\b(?:numero|n|no|n°)\s*(\d{1,3})\b|\b(?:article|source|extrait|fait|lien)s?\s+(\d{1,3})\b/);
+      var ORD = { premier: 1, premiere: 1, '1er': 1, deuxieme: 2, second: 2, seconde: 2, troisieme: 3, quatrieme: 4, cinquieme: 5, sixieme: 6, dernier: -1, derniere: -1 };
+      Object.keys(ORD).forEach(function (k) { if (rang === null && new RegExp('\\b' + k + '\\b').test(q)) rang = ORD[k]; });
+      var genre = /\bfaits?\b|terrain/.test(sujet[1]) ? 'terrain' : /articles?|depeches?|papiers?|liens?/.test(sujet[1]) ? 'presse' : 'tout';
+      return { type: 'extrait', n: num ? +(num[1] || num[2]) : null, rang: rang || 1, genre: genre, ouvrir: /\b(ouvre|ouvrir|affiche|montre)\b/.test(q), resumer: /\b(resume|resumer|synthese|synthetise|lis|lire|detaille|parle moi|c est quoi|explique moi|donne moi)\b/.test(q) };
+    }
+    if (/\b(relis|repete|redis|relire)\b/.test(q) && /\b(reponse|ca|tout)\b/.test(q)) return { type: 'relire' };
+    var verbe = /\b(ouvre|ouvrir|affiche|afficher|montre|montrer|fais voir|je veux voir|voir|va sur|passe sur|bascule|retourne|reviens|revenir|zoome)\b/.test(q);
+    if (!verbe) return null;
+    if (/\b(risque|pourquoi|comment|evolu|route|itineraire|trajet|danger|tendance|analys|explique|resume|synthese|compar|prevision|scenario)/.test(q)) return null;
+    var vue = /\bcarto|\bcarte\b|\bmap\b/.test(q) ? 'carte' : /\bnotes?\b/.test(q) ? 'note' : /statisti/.test(q) ? 'stats' : /\barbre\b|\bgraphe\b/.test(q) ? 'graphe' : null;
+    var points = /\b(points?|incidents?|evenements?|faits?|attaques?|humints?|terrain)\b/.test(q);
+    if (!vue && !points) return null;
+    var pays = PAYS_CARTE.filter(function (p) { return q.indexOf(' ' + sansAccent(p).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0; }).sort(function (a, b) { return b.length - a.length; })[0] || null;
+    if (vue && vue !== 'carte' && !points) return { type: 'vue', vue: vue };
+    return { type: 'carte', pays: pays, periode: periodeDe(q), terrain: /humint|terrain/.test(q) };
+  }
+  var carteDepuisAccueil = false;
+  /* les extraits dans l'ordre où la réponse les cite (le « premier article » est celui qu'on lit en premier) */
+  function extraitsCites(genre) {
+    var d = argosDonnees, ordre = [];
+    (String(d.texte || '').match(/\[(\d{1,3}(?:,\s*\d{1,3})*)\]/g) || []).join(',').replace(/\d+/g, function (k) { k = +k; if (ordre.indexOf(k) < 0) ordre.push(k); });
+    d.cites.forEach(function (k) { if (ordre.indexOf(k) < 0) ordre.push(k); });
+    var liste = ordre.map(function (k) { return d.extraits.filter(function (x) { return x.n === k; })[0]; }).filter(Boolean);
+    if (!liste.length) liste = d.extraits.slice();
+    /* « l'article » : un article de presse, cité de préférence, sinon le premier retrouvé par Argos */
+    if (genre === 'presse') { var p = liste.filter(function (x) { return x.categorie !== 'humint'; }); if (!p.length) p = d.extraits.filter(function (x) { return x.categorie !== 'humint'; }); if (p.length) liste = p; }
+    if (genre === 'terrain') { var t = liste.filter(function (x) { return x.categorie === 'humint'; }); if (t.length) liste = t; }
+    return liste;
+  }
+  function phrasesCitant(n) {
+    var t = String(argosDonnees.texte || ''), out = [];
+    (t.match(/[^.!?…]+[.!?…]+(?:\s*\[[\d,\s]+\])*|[^.!?…]+$/g) || []).forEach(function (ph) {
+      var nums = ((ph.match(/\[[\d,\s]+\]/g) || []).join(',').match(/\d+/g) || []).map(Number);
+      if (nums.indexOf(n) >= 0) out.push(ph.replace(/\s*\[[\d,\s]+\]/g, '').trim());
+    });
+    return out.join(' ');
+  }
+  function dateParlee(iso) { var m = String(iso || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? (+m[3] === 1 ? '1er' : +m[3]) + ' ' + ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][+m[2] - 1] : ''; }
+  function extraitCommande(c, question, dejaReponse) {
+    if (!dejaReponse) { repondreCommande(question, 'Posez d\'abord une question : je pourrai ensuite ouvrir ou résumer les articles de la réponse.'); return; }
+    var liste = extraitsCites(c.genre), x = null;
+    if (c.n) x = argosDonnees.extraits.filter(function (e) { return e.n === c.n; })[0];
+    else x = c.rang === -1 ? liste[liste.length - 1] : liste[c.rang - 1];
+    if (!x) { repondreCommande(question, 'La réponse ne cite que ' + liste.length + (c.genre === 'presse' ? ' article' : ' extrait') + (liste.length > 1 ? 's' : '') + '.'); return; }
+    if (vueCourante !== 'graphe') montrerVue('graphe');
+    var nd = noeuds.filter(function (k) { return k.donnees && k.donnees.argos && k.donnees.argos.n === x.n; })[0];
+    if (nd) ouvrirFiche(nd);
+    var hum = x.categorie === 'humint', src = x.source || {}, ouvert = false;
+    if (c.ouvrir && !hum && src.url) { try { ouvert = !!window.open(src.url, '_blank', 'noopener'); } catch (err) {} }
+    var tete = hum ? 'Fait de terrain' + (x.statut === 'corrobore' ? ', recoupé par une source publique' : ', non recoupé') : (src.nom ? 'Article de ' + src.nom + (src.cote ? ', source cotée ' + src.cote : '') : 'Source ouverte');
+    var quand = dateParlee(x.date), ou = [x.lieu, x.pays].filter(Boolean)[0] || '';
+    var dit = tete + (quand ? ', du ' + quand : '') + (ou ? ', ' + ou : '') + '. ';
+    if (x.titre && !hum) dit += x.titre.replace(/[.…]+$/, '') + '. ';
+    var ph = phrasesCitant(x.n);
+    if (ph) dit += 'Ce qu\'il apporte : ' + ph + ' ';
+    else if (argosDonnees.cites.indexOf(x.n) < 0) dit += 'Argos l\'a retrouvé mais ne l\'a pas cité dans sa réponse. ';
+    if (c.ouvrir && !hum) dit += src.url ? (ouvert ? 'Je l\'ai ouvert dans un nouvel onglet.' : 'Touchez « ' + (src.nom || 'la source') + ' » dans la fiche pour l\'ouvrir.') : 'Cet article n\'a pas de lien public.';
+    if (c.ouvrir && hum) dit += 'C\'est une source humaine protégée : je ne peux pas l\'ouvrir, seulement la reformuler.';
+    repondreCommande(question, dit.trim());
+  }
+  function repondreCommande(question, texte) {
+    etat(texte, false);
+    window.dispatchEvent(new CustomEvent('argos:fin', { detail: { question: question, texte: texte, issue: 'commande', nbH: 0, nbS: 0, cites: 0 } }));
+  }
+  function executerCommande(c, question) {
+    var dejaReponse = !!(argosDonnees && argosDonnees.fin && toile.classList.contains('bs-argos') && !toile.hasAttribute('data-accueil'));
+    if (c.type === 'relire') {
+      if (!dejaReponse) { repondreCommande(question, 'Il n\'y a pas encore de réponse à relire.'); return; }
+      repondreCommande(question, String(argosDonnees.texte || '').replace(/\[[\d,\s]+\]/g, '')); return;
+    }
+    if (c.type === 'extrait') { extraitCommande(c, question, dejaReponse); return; }
+    if (c.type === 'accueil') { oublierFil(); accueil(); repondreCommande(question, 'Nouvelle enquête. Je vous écoute.'); return; }
+    if (c.type === 'vue') {
+      if (c.vue === 'graphe' && carteDepuisAccueil) { carteDepuisAccueil = false; $('bs-retour').textContent = '← Retour à l\'arbre'; accueil(); repondreCommande(question, 'Je vous écoute.'); return; }
+      if (!dejaReponse) { repondreCommande(question, 'Posez d\'abord une question : les notes, les statistiques et l\'arbre se construisent sur une réponse.'); return; }
+      montrerVue(c.vue); repondreCommande(question, { note: 'Voici les notes.', stats: 'Voici les statistiques.', graphe: 'Voici l\'arbre.' }[c.vue] || 'C\'est ouvert.'); return;
+    }
+    if (!c.pays) {
+      if (dejaReponse && !c.periode) { montrerVue('carte'); repondreCommande(question, 'Voici la cartographie de la réponse.'); return; }
+      repondreCommande(question, 'Sur quel pays ? Par exemple : montre les points de décembre au Mali.'); return;
+    }
+    var per = c.periode, adresse = '/carte/?pays=' + encodeURIComponent(c.pays) + (per ? '&from=' + per.from + '&to=' + per.to : '');
+    carteDepuisAccueil = !dejaReponse;
+    $('bs-retour').textContent = carteDepuisAccueil ? '← Retour' : '← Retour à l\'arbre';
+    if (toile.hasAttribute('data-accueil')) toile.removeAttribute('data-accueil');
+    fermerFiche(); vueCourante = 'carte';
+    toile.hidden = true; $('bs-retour').hidden = false;
+    ['carte', 'note', 'stats'].forEach(function (x) { $('bs-vue-' + x).hidden = x !== 'carte'; });
+    rangerPanneau(false); document.body.classList.add('vue-carte'); majOnglets();
+    var cadre = $('bs-carte'), note = $('bs-carte-note'), libelle = c.pays + (per ? ', ' + per.libelle : '');
+    cadre._seuls = false; cadre._posees = true; cadre._marques = {};
+    note.textContent = libelle + ' · tous les points de la carte';
+    cadre.setAttribute('data-adresse', adresse + '|commande');
+    cadre.onload = function () {
+      var w = cadre.contentWindow, essais = 0;
+      try { w.document.documentElement.classList.remove('argos-seuls'); } catch (err) {}
+      filtresCarte(w);
+      var t = setInterval(function () {
+        var tous = []; try { tous = (w.HumintMap && w.HumintMap.getFeatures()) || []; } catch (err) {}
+        if (!tous.length && ++essais < 40) return;
+        clearInterval(t);
+        /* rien de chargé (carte verrouillée, session absente) : on ne prétend pas qu'il n'y a aucun point */
+        if (!tous.length) { note.textContent = libelle; repondreCommande(question, 'Voici la carte du ' + c.pays + (per ? ', ' + per.libelle : '') + '.'); return; }
+        var n = tous.filter(function (f) { var d = String(f.date || (f.properties && f.properties.date) || ''); return !per || (d >= per.from && d.slice(0, 10) <= per.to); }).length;
+        var dit = n ? 'Voici la carte : ' + n + ' point' + (n > 1 ? 's' : '') + (c.terrain ? ' de terrain' : '') + ' recensé' + (n > 1 ? 's' : '') + ' au ' + c.pays + (per ? ' sur ' + per.libelle : '') + '.'
+          : 'La carte est ouverte, mais aucun point n\'est recensé au ' + c.pays + (per ? ' sur ' + per.libelle : '') + '.';
+        note.textContent = libelle + ' · ' + n + ' point' + (n > 1 ? 's' : '');
+        repondreCommande(question, dit);
+      }, 300);
+    };
+    cadre.src = adresse;
+    etat('Ouverture de la carte : ' + libelle, true);
+  }
+  window.argosCommande = function (q) { q = String(q || '').trim(); return q.length >= 3 && (EN_LIGNE || moteur === 'argos') && !!commandeDe(q); };
   $('bs-rech-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var q = $('bs-rech-champ').value.trim();
+    var cmd = q.length >= 3 && (EN_LIGNE || moteur === 'argos') ? commandeDe(q) : null;
+    if (cmd) { executerCommande(cmd, q); $('bs-rech-champ').blur(); return; }
     if (q.length < (moteur === 'argos' ? 3 : 12)) { $('bs-rech-cadre').textContent = 'Écrivez votre question en nommant la zone : un pays, une ville, un axe.'; $('bs-rech-champ').focus(); return; }
     $('bs-question').value = q; poser(q); $('bs-rech-champ').blur();
   });
@@ -2828,7 +2977,7 @@
   $('bs-mes-enq').addEventListener('click', historique);
   $('bs-rech-flux').addEventListener('click', function () { jeu++; toile.hidden = true; $('bs-saisie').hidden = false; });
   $('bs-retour-question').addEventListener('click', function () { oublierFil(); accueil(); });
-  $('bs-retour').addEventListener('click', function () { montrerVue('graphe'); });
+  $('bs-retour').addEventListener('click', function () { if (carteDepuisAccueil) { carteDepuisAccueil = false; this.textContent = '← Retour à l\'arbre'; accueil(); return; } montrerVue('graphe'); });
 
 
   /* le bouton de vraie recherche n'est actif que si le moteur local répond */
@@ -2843,6 +2992,6 @@
   (function () { var id = new URLSearchParams(location.search).get('enquete'); if (id && /^[0-9a-f-]{36}$/i.test(id)) setTimeout(function () { ouvrirEnquete(id); }, EN_LIGNE ? 1200 : 300); })();
 })();
 </script>
-<script src="/shared/argos-jarvis.js?v=20261209u" defer></script>
+<script src="/shared/argos-jarvis.js?v=20261210c" defer></script>
 </body>
 </html>

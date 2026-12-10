@@ -89,6 +89,8 @@
     '.aj-dock[hidden]{display:flex!important;opacity:0;pointer-events:none;transform:translate(-50%,24px)}',
     '.bs-recherche .aj-dock{position:absolute;left:0;right:0;top:0;bottom:auto;width:100%;max-width:none;transform:none;transition:opacity .35s var(--ease),transform .35s var(--ease)}',
     '.bs-recherche .aj-dock[hidden]{transform:translateY(-8px)}',
+    '.aj-dock.aj-flotte{position:fixed;left:50%;right:auto;top:auto;bottom:22px;width:min(640px,calc(100vw - 32px));max-width:none;transform:translateX(-50%);z-index:40}',
+    '.aj-dock.aj-flotte[hidden]{transform:translate(-50%,24px)}',
     '.bs-recherche .bs-rech-barre{transition:opacity .3s var(--ease)}',
     '.bs-recherche:has(> .aj-dock:not([hidden])) .bs-rech-barre{opacity:0;pointer-events:none}',
     '.aj-dock canvas{flex:none;width:46px;height:46px;cursor:pointer}',
@@ -207,6 +209,15 @@
      au lieu de flotter en bas de l'écran. La barre de recherche revient dès qu'elle se ferme. */
   var rech = document.getElementById('bs-recherche');
   (rech || document.body).appendChild(dock);
+  /* 10/12/2026 : sur la carte, la barre de recherche (dans l'arbre) disparaît : la barre d'Argos flotte en bas de la
+     carte, pour pouvoir lui parler ou lui donner la commande suivante sans revenir en arrière */
+  function suivreVue() {
+    var surCarte = document.body.classList.contains('vue-carte'), ici = surCarte ? document.body : (rech || document.body);
+    dock.classList.toggle('aj-flotte', surCarte);
+    if (dock.parentNode !== ici) ici.appendChild(dock);
+    if (surCarte && dock.hidden) { mode(S.mode === 'analyse' ? 'analyse' : 'repos', 'Argos', ''); dock.hidden = false; }
+  }
+  new MutationObserver(suivreVue).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   /* ─────────── Relevé de corrélation ─────────── */
   var hud = el('aside', 'aj-hud'); hud.hidden = true; hud.setAttribute('aria-hidden', 'true');
@@ -377,6 +388,15 @@
   function lancer(q) {
     q = String(q || '').replace(/\s+/g, ' ').trim(); if (q.length < 3) return;
     S.attente = true;
+    /* 10/12/2026 : une commande (ouvrir l'arbre, la carte, le premier article…) s'exécute tout de suite : pas d'œil
+       qui part, pas de corrélation, l'arbre ne se redéploie pas */
+    if (window.argosCommande && window.argosCommande(q)) {
+      mode('repos', 'Argos', q); dock.hidden = scene.hidden ? false : dock.hidden;
+      champ.value = q; S.commande = true;
+      if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
+      S.commande = false;
+      return;
+    }
     mode('analyse', 'Corrélation en cours', q);
     var partir = function () {
       champ.value = q;
@@ -388,7 +408,7 @@
     } else { dock.hidden = false; partir(); }
   }
   /* toute question posée pendant une session active (barre du haut comprise) sera lue à voix haute */
-  form.addEventListener('submit', function () { if (S.actif) { S.attente = true; if (S.mode !== 'analyse') { S.dicte = false; mode('analyse', 'Corrélation en cours', champ.value.trim()); } } }, true);
+  form.addEventListener('submit', function () { if (S.actif) { S.attente = true; if (S.commande || (window.argosCommande && window.argosCommande(champ.value))) return; if (S.mode !== 'analyse') { S.dicte = false; mode('analyse', 'Corrélation en cours', champ.value.trim()); } } }, true);
 
   /* ─────────── Fin de la recherche : le point de situation ─────────── */
   function propre(s) { return String(s || '').replace(/\[\d{1,3}(?:,\s*\d{1,3})*\]/g, '').replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim(); }
@@ -419,6 +439,12 @@
     S.attente = false;
     var s = pointDeSituation(d);
     var dicte = S.dicte; S.dicte = false;
+    /* 10/12/2026 : commande sans écran à ouvrir (pays manquant, nouvelle enquête…) : on reste sur l'œil, qui répond */
+    if (d.issue === 'commande' && toile.hasAttribute('data-accueil')) {
+      montrerAccueil(); mode('repos', 'Argos', s);
+      if (S.voixOn && dicte && s) parler(s);
+      return;
+    }
     if (!dicte && !d.erreur) { mode('repos', 'Argos', ''); dChamp.value = d.question || ''; return; }
     if (S.voixOn && dicte && s) parler(s); else { mode('repos', 'Réponse prête', s); if (S.conversation) setTimeout(function () { if (S.mode === 'repos' && S.actif) ecouter(); }, 1200); }
   });
