@@ -128,3 +128,8 @@ html:not(.sr-attente) #sr-verrou{display:none}
 .srd-ligne{display:flex;gap:6px}
 .srd-btn[hidden]{display:none}
 .srd-btn3d.srd-on{background:#6B3FA0;border-color:#6B3FA0;color:#fff}
+.srd-reglages{display:flex;gap:6px}
+.srd-seg{display:flex;background:rgba(28,29,33,.86);border-radius:8px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.srd-seg button{font:600 12px/1 inherit;font-family:inherit;color:#D1D5DB;background:none;border:0;border-radius:6px;padding:7px 10px;cursor:pointer}
+.srd-seg button:hover{color:#fff}
+.srd-seg button[aria-pressed="true"]{background:#fff;color:#1C1D21}

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var BASE = 'https://lwgrjdpuagnvvzmdbyzb.supabase.co/storage/v1/object/public/veille-public/surete-reseau/horaires/';
-  var bouton3d, map, lireStations, lireVig, data = null, actif = false, timer = null, popup = null, choisie = null, panneau, bouton;
+  var reglages, bouton3d, map, lireStations, lireVig, data = null, actif = false, timer = null, popup = null, choisie = null, panneau, bouton;
   var K = { x: 111320 * Math.cos(45.76 * Math.PI / 180), y: 110540 };
   var MODE = { metro: 'Métro', funi: 'Funiculaire', tram: 'Tram' };
   var vide = { type: 'FeatureCollection', features: [] };
@@ -60,17 +60,21 @@
 
   function tic() {
     if (!actif || !data) return;
-    var liste = positions(secondesParis()), zones = zonesVigilance(), pts = [], alertes = 0, parZone = {};
+    var now = secondesParis(), liste = positions(now), zones = zonesVigilance(), pts = [], traces = [], alertes = 0, parZone = {};
+    var avant = {}; positions(now - 40).forEach(function (r) { avant[r.n] = r.p; });
     liste.forEach(function (r) {
       var info = data.lignes[r.l] || { c: '#666666', m: 'tram' }, zone = null;
       for (var i = 0; i < zones.length; i++) if (Math.hypot(r.p[0] * K.x - zones[i].x, r.p[1] * K.y - zones[i].y) < 400) { zone = zones[i]; break; }
       if (zone) { alertes++; parZone[zone.nom] = (parZone[zone.nom] || 0) + 1; }
       r.info = info; r.zone = zone;
-      var props = { n: r.n, l: r.l, c: info.c, alerte: zone ? zone.v : 0 };
+      var props = { n: r.n, l: r.l, c: info.c, alerte: zone ? zone.v : 0, rot: 90 - r.cap * 180 / Math.PI };
       pts.push({ type: 'Feature', geometry: { type: 'Point', coordinates: r.p }, properties: props });
+      if (avant[r.n] && (avant[r.n][0] !== r.p[0] || avant[r.n][1] !== r.p[1]))
+        traces.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [avant[r.n], r.p] }, properties: { c: info.c } });
       if (choisie === r.n && popup) { popup.setLngLat(r.p).setHTML(fiche(r, info, zone)); }
     });
     map.getSource('rames').setData({ type: 'FeatureCollection', features: pts });
+    map.getSource('rames-trace').setData({ type: 'FeatureCollection', features: traces });
     var top = Object.keys(parZone).sort(function (a, b) { return parZone[b] - parZone[a]; }).slice(0, 3);
     panneau.innerHTML = '<b>' + liste.length + '</b> rames en circulation' +
       (zones.length ? ' · <b class="srd-rouge">' + alertes + '</b> près d\'une station en vigilance' + (top.length ? '<br><span class="srd-zones">' + top.map(function (k) { return esc(k) + ' (' + parZone[k] + ')'; }).join(' · ') + '</span>' : '') : '') +
@@ -88,11 +92,23 @@
     if (map.getSource('rames')) return;
     var avant = map.getLayer('sig-glow') ? 'sig-glow' : undefined;
     map.addSource('rames', { type: 'geojson', data: vide });
+    map.addSource('rames-trace', { type: 'geojson', data: vide });
+    if (!map.hasImage('rame-cap')) {
+      var cv = document.createElement('canvas'); cv.width = cv.height = 48; var g = cv.getContext('2d');
+      g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(24, 9); g.lineTo(37, 37); g.lineTo(24, 30); g.lineTo(11, 37); g.closePath(); g.fill();
+      map.addImage('rame-cap', g.getImageData(0, 0, 48, 48), { pixelRatio: 2 });
+    }
+    map.addLayer({ id: 'rames-trace', type: 'line', source: 'rames-trace', layout: { 'line-cap': 'round' },
+      paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 16, 7], 'line-opacity': 0.35, 'line-blur': 1.5 } }, avant);
     map.addLayer({ id: 'rames-alerte', type: 'circle', source: 'rames', filter: ['>', ['get', 'alerte'], 0],
-      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 7, 15, 16], 'circle-color': 'rgba(220,38,38,0.12)', 'circle-stroke-color': '#DC2626', 'circle-stroke-width': 2 } }, avant);
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 9, 15, 20, 17, 28], 'circle-color': 'rgba(220,38,38,0.14)', 'circle-stroke-color': '#DC2626', 'circle-stroke-width': 2.5, 'circle-pitch-alignment': 'map' } }, avant);
     map.addLayer({ id: 'rames', type: 'circle', source: 'rames',
-      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 6, 17, 9], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.4 } }, avant);
-    ['rames'].forEach(function (id) {
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 14, 8, 17, 14], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#FFFFFF',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 16, 2.5], 'circle-pitch-alignment': 'map' } }, avant);
+    map.addLayer({ id: 'rames-cap', type: 'symbol', source: 'rames', minzoom: 12.5,
+      layout: { 'icon-image': 'rame-cap', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.45, 17, 0.95], 'icon-rotate': ['get', 'rot'],
+        'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }, avant);
+    ['rames', 'rames-cap'].forEach(function (id) {
       map.on('click', id, function (e) {
         choisie = e.features[0].properties.n;
         if (popup) popup.remove();
@@ -112,6 +128,30 @@
     var h = Math.floor(secondesParis() / 3600);
     return h >= 8 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : h >= 6 && h < 8 ? 'dawn' : 'night';
   }
+  // Réglages par défaut du style Standard : ville réaliste (façades, monuments, arbres), fond atténué
+  // pour faire ressortir le réseau TCL, sans commerces ni arrêts Mapbox (nos stations suffisent).
+  var reglage = { lightPreset: null, theme: 'faded' };
+  function CONFIG_STD() {
+    return { lightPreset: reglage.lightPreset || lumiere(), theme: reglage.theme,
+      show3dObjects: true, show3dBuildings: true, show3dFacades: true, show3dLandmarks: true, show3dTrees: true,
+      showLandmarkIcons: true, showLandmarkIconLabels: true, showPlaceLabels: true, showRoadLabels: true,
+      showPointOfInterestLabels: false, showTransitLabels: false, showPedestrianRoads: false, showAdminBoundaries: false };
+  }
+  function regler(cle, val) {
+    reglage[cle] = val;
+    if (en3d) map.setConfigProperty('std3d', cle, val || lumiere());
+    rendreReglages();
+  }
+  var LUM = [['dawn', 'Aube'], ['day', 'Jour'], ['dusk', 'Soir'], ['night', 'Nuit']];
+  var THEMES = [['default', 'Couleurs'], ['faded', 'Atténué'], ['monochrome', 'Mono']];
+  function rendreReglages() {
+    var lum = reglage.lightPreset || lumiere();
+    reglages.innerHTML = '<div class="srd-seg" role="group" aria-label="Lumière">' + LUM.map(function (x) {
+      return '<button type="button" data-k="lightPreset" data-v="' + x[0] + '" aria-pressed="' + (x[0] === lum) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="srd-seg" role="group" aria-label="Thème">' + THEMES.map(function (x) {
+      return '<button type="button" data-k="theme" data-v="' + x[0] + '" aria-pressed="' + (x[0] === reglage.theme) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+
   function vue3d(v) {
     if (v === en3d) return;
     en3d = v;
@@ -120,8 +160,14 @@
       fondMasque = map.getStyle().layers.map(function (l) { return l.id; })
         .filter(function (id) { return !NOS.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
       fondMasque.forEach(function (id) { map.setLayoutProperty(id, 'visibility', 'none'); });
+      // Nos couches gardent leurs couleurs à toute heure (la lumière Standard ne les assombrit pas).
+      map.getStyle().layers.forEach(function (l) {
+        if (!NOS.test(l.id)) return;
+        var props = l.type === 'symbol' ? ['icon-emissive-strength', 'text-emissive-strength'] : l.type === 'line' || l.type === 'circle' || l.type === 'fill' ? [l.type + '-emissive-strength'] : [];
+        props.forEach(function (k) { try { map.setPaintProperty(l.id, k, 1); } catch (e) { /* propriété absente */ } });
+      });
       map.addImport({ id: 'std3d', url: 'mapbox://styles/mapbox/standard',
-        config: { lightPreset: lumiere(), show3dObjects: true, showPointOfInterestLabels: false, showTransitLabels: false } });
+        config: CONFIG_STD() });
       map.easeTo({ center: [4.8565, 45.7598], pitch: 62, bearing: -30, zoom: 15, duration: 1800 });
     } else {
       if (map.getStyle().imports && map.getStyle().imports.some(function (i) { return i.id === 'std3d'; })) map.removeImport('std3d');
@@ -132,7 +178,7 @@
   }
 
   function visibilite(v) {
-    ['rames', 'rames-alerte'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
+    ['rames', 'rames-alerte', 'rames-cap', 'rames-trace'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
     panneau.hidden = !v; bouton3d.hidden = !v;
   }
 
@@ -169,7 +215,10 @@
       panneau = document.createElement('div'); panneau.className = 'srd-panneau'; panneau.hidden = true; panneau.setAttribute('aria-live', 'polite');
       var ligne = document.createElement('div'); ligne.className = 'srd-ligne';
       ligne.appendChild(bouton); ligne.appendChild(bouton3d);
-      ctl.appendChild(panneau); // boutons retirés à la demande de Gaspar : direct et 3D actifs d'office
+      reglages = document.createElement('div'); reglages.className = 'srd-reglages';
+      reglages.onclick = function (e) { var b = e.target.closest('button'); if (b) regler(b.dataset.k, b.dataset.v); };
+      rendreReglages();
+      ctl.appendChild(panneau); ctl.appendChild(reglages); // boutons retirés à la demande de Gaspar : direct et 3D actifs d'office
       map.getContainer().appendChild(ctl);
       basculer().then(function () { if (actif) vue3d(true); });
     }
