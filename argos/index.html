@@ -49,12 +49,11 @@
   .ar-questions li:last-child { border-bottom: 1px solid var(--line); }
   .ar-questions li::before { content: "« "; color: var(--faint); }
   .ar-questions li::after { content: " »"; color: var(--faint); }
-  /* Argos aux cent yeux (shared/argos-oeil.js) : gravure animée à droite de l'en-tête, derrière le texte sur mobile. */
+  /* Argos aux cent yeux (shared/argos-oeil.js) : l'œil d'Argos actif (09/12/2026), à droite de l'en-tête, derrière le texte sur mobile. */
   .ar-hero { overflow: hidden; isolation: isolate; }
   .ar-hero > h1, .ar-hero > .v5-phero__lede, .ar-hero > .v5-actions { position: relative; z-index: 1; }
-  .argos-oeil { position: absolute; z-index: 0; right: -3vw; top: 50%; transform: translateY(-50%); width: min(56vw, 860px); aspect-ratio: 1.15 / 1; pointer-events: none;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 38%); mask-image: linear-gradient(to right, transparent 0, #000 38%); }
-  @media (max-width: 900px) { .argos-oeil { right: -20vw; width: 125vw; top: 7%; transform: none; opacity: .45; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 95%); mask-image: linear-gradient(to bottom, #000 55%, transparent 95%); } }
+  .argos-oeil { position: absolute; z-index: 0; right: 4vw; top: 50%; transform: translateY(-50%); width: min(40vw, 620px); aspect-ratio: 1 / 1; pointer-events: none; }
+  @media (max-width: 900px) { .argos-oeil { right: -15vw; width: 100vw; top: 4%; transform: none; opacity: .35; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 95%); mask-image: linear-gradient(to bottom, #000 55%, transparent 95%); } }
 </style>
   <script defer src="https://cloud.umami.is/script.js" data-website-id="dda565b6-04e1-481c-9c3b-027777063b53"></script>
 </head>
@@ -263,6 +262,6 @@
 
 <script type="module" src="/shared/site-auth.js?v=20261210d"></script>
 <script src="/shared/v5/chrome.js?v=20261120a"></script>
-<script src="/shared/argos-oeil.js?v=20261104a"></script>
+<script src="/shared/argos-oeil.js?v=20261209b"></script>
 </body>
 </html>

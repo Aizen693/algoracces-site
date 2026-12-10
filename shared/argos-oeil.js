@@ -1,180 +1,108 @@
-/* argos-oeil.js : figure d'Argos pour l'en-tête de /argos/ (04/11/2026).
+/* argos-oeil.js : figure d'Argos pour l'en-tête de /argos/.
  *
- * Le mythe : Argos Panoptès, le gardien aux cent yeux. À sa mort, Junon pose ses yeux sur la queue du paon.
- * Rendu en gravure sur fond de nuit (DA v5) : un grand œil central, un éventail de cent rayons fins comme des
- * plumes, un œil gravé au bout de chacun. Les yeux s'ouvrent l'un après l'autre au chargement, les pupilles
- * suivent le pointeur, un œil cligne de temps en temps.
- * Dessin entièrement généré : aucune image ni œuvre tierce. Immobile si l'utilisateur réduit les animations.
+ * 09/12/2026 : l'éventail de plumes (04/11) est remplacé par l'œil d'Argos actif, le même que celui de l'outil
+ * (/argos/recherche/, shared/argos-jarvis.js) : la page qui présente Argos et l'outil se ressemblent.
+ * Cent points en couronne (les cent yeux), des graduations en lente rotation, deux arcs de balayage, un spectre
+ * radial, et l'œil au centre. Au repos il respire ; toutes les huit secondes environ il « corrèle » deux secondes
+ * (balayage rapide, couronne qui s'allume en vague). La pupille suit le pointeur, l'œil cligne de temps en temps.
+ * Dessin entièrement généré. Immobile si l'utilisateur réduit les animations, à l'arrêt hors de l'écran.
  * Usage : <canvas class="argos-oeil" aria-hidden="true"></canvas> dans la page, puis ce script.
  */
 (function () {
   'use strict';
   var toile = document.querySelector('canvas.argos-oeil');
   if (!toile || !toile.getContext) return;
-  var ctx = toile.getContext('2d');
+  var g = toile.getContext('2d');
   var calmes = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var ENCRE = '242,242,244';            // --on-night
-  var NUIT = '#0F1013';                 // --night
-  var NB = 100;
+  var ENCRE = '242,242,244', NUIT = '#0F1013';
+  var T = 0, dpr = 1, boucle = 0, visible = true, debut = performance.now();
+  var regard = { x: 0, y: 0 }, cible = { x: 0, y: 0 };
+  var ph = { grad: 0, arc: 0, vague: 0, tir: 0, der: 0 };   /* phases cumulées, en radians */
 
-  var L = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 0;
-  var yeux = [], fond = null, regard = { x: 0, y: 0 }, cible = { x: 0, y: 0 }, debut = 0, visible = true, boucle = 0;
-
-  // Hasard reproductible : la gravure est la même à chaque visite.
-  var graine = 7;
-  function hasard() { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; }
-
-  function trait(a) { return 'rgba(' + ENCRE + ',' + a + ')'; }
-
-  function construire() {
+  function col(a) { return 'rgba(' + ENCRE + ',' + a + ')'; }
+  function taille() {
     var r = toile.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    L = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-    toile.width = L * dpr; toile.height = H * dpr;
-    cx = L / 2; cy = H * 0.86; R = Math.min(L * 0.5, H * 0.82);
-    graine = 7;
-    // Cent yeux sur trois rangs, en éventail de 200 degrés ouvert vers le haut.
-    var rangs = [{ n: 22, r: 0.44, t: 0.055 }, { n: 33, r: 0.68, t: 0.045 }, { n: 45, r: 0.93, t: 0.036 }];
-    yeux = [];
-    var ouverture = Math.PI * 1.11;
-    rangs.forEach(function (rg, k) {
-      for (var i = 0; i < rg.n; i++) {
-        var a = Math.PI + (Math.PI - ouverture) / 2 + ouverture * (i + 0.5) / rg.n + (hasard() - 0.5) * 0.012;
-        var rr = R * (rg.r + (hasard() - 0.5) * 0.04);
-        yeux.push({
-          x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, a: a, rang: k,
-          t: R * rg.t * (0.9 + hasard() * 0.2),
-          eveil: 0.25 + (k * 0.35) + hasard() * 0.9,          // secondes avant ouverture
-          cligne: 4 + hasard() * 14, duree: 0.16,
-        });
-      }
-    });
-    dessinerFond();
+    T = Math.max(1, Math.round(Math.min(r.width, r.height)));
+    toile.width = Math.round(r.width * dpr); toile.height = Math.round(r.height * dpr);
   }
-
-  // Couche fixe : halo de rayons, plumes hachurées, anneaux. Calculée une fois par taille.
-  function dessinerFond() {
-    fond = document.createElement('canvas');
-    fond.width = toile.width; fond.height = toile.height;
-    var f = fond.getContext('2d');
-    f.scale(dpr, dpr);
-    f.lineCap = 'round';
-    // Halo : fines lignes rayonnantes autour du grand œil, comme une gravure de gloire.
-    for (var i = 0; i < 180; i++) {
-      var a = Math.PI + Math.PI * (i / 179);
-      var r0 = R * 0.12, r1 = R * (0.2 + (i % 3) * 0.03);
-      f.strokeStyle = trait(0.22);
-      f.lineWidth = 0.6;
-      f.beginPath(); f.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); f.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); f.stroke();
-    }
-    // Plumes : un tuyau par œil et des barbes en hachures, plus denses près de l'œil.
-    yeux.forEach(function (o) {
-      var r0 = R * 0.2, dx = Math.cos(o.a), dy = Math.sin(o.a), px = -dy, py = dx;
-      var long = Math.hypot(o.x - cx, o.y - cy) - o.t * 1.3;
-      f.strokeStyle = trait(0.32); f.lineWidth = 0.7;
-      f.beginPath(); f.moveTo(cx + dx * r0, cy + dy * r0); f.lineTo(cx + dx * long, cy + dy * long); f.stroke();
-      f.strokeStyle = trait(0.14); f.lineWidth = 0.5;
-      for (var s = r0 + 8; s < long; s += 5.5) {
-        var p = (s - r0) / (long - r0), b = (2 + p * p * o.t * 0.9);
-        var bx = cx + dx * s, by = cy + dy * s;
-        f.beginPath(); f.moveTo(bx, by); f.lineTo(bx + (px + dx * 0.9) * b, by + (py + dy * 0.9) * b); f.stroke();
-        f.beginPath(); f.moveTo(bx, by); f.lineTo(bx + (-px + dx * 0.9) * b, by + (-py + dy * 0.9) * b); f.stroke();
-      }
-      // Ocelle de plume : deux anneaux gravés autour de l'œil.
-      f.strokeStyle = trait(0.18); f.lineWidth = 0.6;
-      f.beginPath(); f.ellipse(o.x, o.y, o.t * 1.55, o.t * 1.2, o.a + Math.PI / 2, 0, Math.PI * 2); f.stroke();
-      f.strokeStyle = trait(0.1);
-      f.beginPath(); f.ellipse(o.x, o.y, o.t * 1.9, o.t * 1.5, o.a + Math.PI / 2, 0, Math.PI * 2); f.stroke();
-    });
-    // Anneaux concentriques du grand œil.
-    for (var k = 0; k < 7; k++) {
-      f.strokeStyle = trait(0.12 + k * 0.03); f.lineWidth = 0.6;
-      f.beginPath(); f.arc(cx, cy, R * (0.13 - k * 0.006), Math.PI, Math.PI * 2); f.stroke();
-    }
+  /* corrélation : 0 au repos, 1 pendant la vague (montée et descente douces) */
+  function calculDe(s) {
+    var c = (s % 8.5) - 5.5; if (c < 0) return 0;
+    return Math.sin(Math.min(1, c / 3) * Math.PI);
   }
+  function dessiner(s) {
+    var r = toile.getBoundingClientRect(), W = r.width, Hh = r.height;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh); g.lineCap = 'round';
+    var cx = W / 2, cy = Hh / 2, R = T * 0.44, i, a;
+    var k = calmes ? 0 : calculDe(s);
 
-  // Un œil gravé : paupières en amande, iris hachuré, pupille qui regarde vers le pointeur.
-  function oeil(x, y, t, angle, ouvert, gx, gy, grand) {
-    if (ouvert <= 0.02) {
-      ctx.strokeStyle = trait(0.55); ctx.lineWidth = grand ? 1.1 : 0.8;
-      ctx.beginPath(); ctx.moveTo(x - Math.cos(angle) * t, y - Math.sin(angle) * t); ctx.lineTo(x + Math.cos(angle) * t, y + Math.sin(angle) * t); ctx.stroke();
-      return;
+    /* les cent yeux, en couronne : une respiration au repos, une vague qui tourne pendant la corrélation */
+    for (i = 0; i < 100; i++) {
+      a = -Math.PI / 2 + i / 100 * Math.PI * 2;
+      var repos = 0.12 + 0.1 * Math.sin(s * 1.2 + i * 0.35);
+      var vague = Math.pow(Math.max(0, Math.cos(a - ph.vague)), 10) + Math.pow(Math.max(0, Math.cos(a + Math.PI - ph.vague)), 10);
+      var act = Math.max(0, Math.min(1, repos * (1 - k) + vague * k));
+      g.fillStyle = col(0.16 + 0.84 * act);
+      g.beginPath(); g.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, T * 0.0035 + act * T * 0.0055, 0, Math.PI * 2); g.fill();
     }
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(angle);
-    var h = t * 0.62 * ouvert;
-    ctx.beginPath();
-    ctx.moveTo(-t, 0); ctx.quadraticCurveTo(0, -h * 1.6, t, 0); ctx.quadraticCurveTo(0, h * 1.6, -t, 0); ctx.closePath();
-    ctx.fillStyle = NUIT; ctx.fill();
-    ctx.strokeStyle = trait(0.85); ctx.lineWidth = grand ? 1.3 : 0.8; ctx.stroke();
-    ctx.clip();
-    // Pupille décalée vers le regard (repère local de l'œil).
-    var c = Math.cos(-angle), s = Math.sin(-angle);
-    var lx = gx * c - gy * s, ly = gx * s + gy * c;
-    var ri = t * 0.5, ox = lx * t * 0.32, oy = ly * h * 0.35;
-    ctx.strokeStyle = trait(0.7); ctx.lineWidth = grand ? 0.7 : 0.5;
-    var traits = grand ? 48 : 14;
-    for (var i = 0; i < traits; i++) {
-      var a = (i / traits) * Math.PI * 2;
-      ctx.beginPath(); ctx.moveTo(ox + Math.cos(a) * ri * 0.45, oy + Math.sin(a) * ri * 0.45); ctx.lineTo(ox + Math.cos(a) * ri, oy + Math.sin(a) * ri); ctx.stroke();
+    /* graduations */
+    g.save(); g.translate(cx, cy); g.rotate(ph.grad);
+    for (i = 0; i < 120; i++) {
+      a = i / 120 * Math.PI * 2; var long = i % 10 === 0;
+      g.strokeStyle = col(long ? 0.5 : 0.18); g.lineWidth = long ? 1.2 : 1;
+      g.beginPath(); g.moveTo(Math.cos(a) * R * 0.86, Math.sin(a) * R * 0.86); g.lineTo(Math.cos(a) * R * (long ? 0.8 : 0.835), Math.sin(a) * R * (long ? 0.8 : 0.835)); g.stroke();
     }
-    ctx.beginPath(); ctx.arc(ox, oy, ri, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = 'rgba(' + ENCRE + ',0.95)';
-    ctx.beginPath(); ctx.arc(ox, oy, ri * 0.38, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = NUIT;
-    ctx.beginPath(); ctx.arc(ox - ri * 0.12, oy - ri * 0.12, ri * 0.11, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    g.restore();
+    /* deux arcs de balayage */
+    var ang = -ph.arc;
+    g.lineWidth = 2; g.strokeStyle = col(0.4 + 0.45 * k);
+    [0, Math.PI].forEach(function (d) { g.beginPath(); g.arc(cx, cy, R * 0.92, ang + d, ang + d + 0.5 + 0.4 * k); g.stroke(); });
+    /* spectre radial */
+    var B = 84, r0 = R * 0.5;
+    g.lineWidth = 1.6;
+    for (i = 0; i < B; i++) {
+      a = -Math.PI / 2 + i / B * Math.PI * 2;
+      var val = (0.04 + 0.03 * Math.sin(s * 1.2 + i * 0.4)) * (1 - k) + (0.1 + 0.08 * Math.sin(s * 2.5 + i * 0.5)) * k;
+      var l = R * (0.015 + 0.26 * Math.min(1, val * 1.3));
+      g.strokeStyle = col(0.35 + 0.6 * Math.min(1, val * 1.5));
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * (r0 + l), cy + Math.sin(a) * (r0 + l)); g.stroke();
+    }
+    /* cercles intérieurs */
+    g.lineWidth = 1; g.strokeStyle = col(0.22);
+    g.beginPath(); g.arc(cx, cy, r0 * 0.94, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([2, 6]); g.lineDashOffset = -ph.tir; g.beginPath(); g.arc(cx, cy, r0 * 0.78, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    /* l'œil : il cligne de temps en temps, la pupille suit le pointeur */
+    var cl = s % 6.3, ouv = calmes ? 1 : (cl < 0.16 ? Math.abs(cl - 0.08) / 0.08 : 1);
+    var w = r0 * 0.7, h = r0 * 0.36 * (0.15 + 0.85 * ouv);
+    var forme = function () { g.beginPath(); g.moveTo(cx - w, cy); g.quadraticCurveTo(cx, cy - h * 2, cx + w, cy); g.quadraticCurveTo(cx, cy + h * 2, cx - w, cy); g.closePath(); };
+    g.lineWidth = 2; g.strokeStyle = col(0.95); g.fillStyle = NUIT; forme(); g.fill(); g.stroke();
+    g.save(); forme(); g.clip();
+    var ir = r0 * 0.27, ox = regard.x * w * 0.32, oy = regard.y * h * 0.35;
+    g.strokeStyle = col(0.9); g.beginPath(); g.arc(cx + ox, cy + oy, ir, 0, Math.PI * 2); g.stroke();
+    if (k > 0.05) { g.globalAlpha = k; g.setLineDash([3, 4]); g.lineDashOffset = ph.tir * 1.5; g.beginPath(); g.arc(cx + ox, cy + oy, ir * 0.72, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+    g.fillStyle = col(1); g.beginPath(); g.arc(cx + ox, cy + oy, ir * 0.34, 0, Math.PI * 2); g.fill();
+    g.restore();
   }
-
-  function ouverture(o, temps) {
-    if (calmes) return 1;
-    var e = Math.min(1, Math.max(0, (temps - o.eveil) / 0.45));
-    var ouvre = e * e * (3 - 2 * e);
-    var phase = (temps - o.eveil) % o.cligne;
-    if (temps > o.eveil + 1 && phase < o.duree) ouvre *= Math.abs(Math.cos((phase / o.duree) * Math.PI));
-    return ouvre;
-  }
-
-  function image(maintenant) {
-    var temps = (maintenant - debut) / 1000;
+  function image(now) {
+    boucle = 0; if (!visible || document.hidden) return;
     regard.x += (cible.x - regard.x) * 0.08; regard.y += (cible.y - regard.y) * 0.08;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, toile.width, toile.height);
-    ctx.drawImage(fond, 0, 0);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.lineCap = 'round';
-    yeux.forEach(function (o) {
-      // Direction du regard vers le pointeur, propre à chaque œil.
-      var dx = regard.x - o.x, dy = regard.y - o.y, d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / (R * 0.6));
-      oeil(o.x, o.y, o.t, o.a + Math.PI / 2, ouverture(o, temps), dx / d * f, dy / d * f, false);
-    });
-    var g = { eveil: 0.05, cligne: 9, duree: 0.2 };
-    var dx = regard.x - cx, dy = regard.y - (cy - R * 0.02), d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / R);
-    oeil(cx, cy - R * 0.02, R * 0.105, 0, ouverture(g, temps), dx / d * f, dy / d * f, true);
-    if (!calmes && visible) boucle = requestAnimationFrame(image);
+    var s = (now - debut) / 1000, dt = Math.min(0.05, ph.der ? s - ph.der : 0), k = calmes ? 0 : calculDe(s); ph.der = s;
+    /* vitesses lentes et posées : une graduation fait le tour en ~5 min au repos, les arcs en ~70 s */
+    ph.grad += dt * (0.02 + 0.06 * k); ph.arc += dt * (0.09 + 0.35 * k); ph.vague += dt * 0.9; ph.tir += dt * (4 + 8 * k);
+    dessiner(s);
+    if (!calmes) boucle = requestAnimationFrame(image);
   }
-
-  function relancer() { cancelAnimationFrame(boucle); boucle = requestAnimationFrame(image); }
-
-  construire();
-  cible.x = regard.x = cx; cible.y = regard.y = cy - R * 0.6;
-  debut = performance.now();
-  if (calmes) image(debut + 1e6); else relancer();
+  function relancer() { if (!boucle) boucle = requestAnimationFrame(image); }
 
   window.addEventListener('pointermove', function (e) {
-    var r = toile.getBoundingClientRect();
-    cible.x = e.clientX - r.left; cible.y = e.clientY - r.top;
+    var r = toile.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / 500);
+    cible.x = dx / d * f; cible.y = dy / d * f;
+    if (calmes) relancer();
   }, { passive: true });
-  var minuteur = 0;
-  window.addEventListener('resize', function () {
-    clearTimeout(minuteur);
-    minuteur = setTimeout(function () { construire(); if (calmes) image(debut + 1e6); }, 150);
-  });
-  // Hors de l'écran, l'animation s'arrête.
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (entrees) {
-      visible = entrees[0].isIntersecting;
-      if (visible && !calmes) relancer();
-    }).observe(toile);
-  }
+  window.addEventListener('resize', function () { taille(); relancer(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) relancer(); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) relancer(); }).observe(toile);
+  taille(); relancer();
 })();
