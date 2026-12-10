@@ -68,3 +68,8 @@ button.es-nom:hover span{text-decoration:underline;text-underline-offset:3px}
   .es-table th.n:nth-child(3),.es-table td.n:nth-child(3){display:none}
   .es-table td,.es-table th{padding:10px 10px}
 }
+
+/* Carte de la veille intégrée : la vraie page /surete-reseau/, même interface et mêmes filtres. */
+#es{max-width:1280px}
+.es-carte{height:min(78vh,820px);min-height:480px;border:1px solid var(--line);background:#fff}
+.es-carte iframe{display:block;width:100%;height:100%;border:0}

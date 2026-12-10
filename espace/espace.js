@@ -121,6 +121,10 @@
       + (org.mfa_obligatoire ? ', avec double authentification. ' : '. ') + 'Fichiers hébergés en Europe (Supabase, Irlande), 50 Mo au plus par fichier.';
     document.documentElement.classList.remove('es-attente');
 
+    if ((org.outils || []).indexOf('surete-reseau') >= 0) {
+      $('es-carte-s').hidden = false;
+      if (!$('es-carte').src) $('es-carte').src = '/surete-reseau/?integre=1';
+    }
     rendreOutils();
     brancherDossiers();
     lister();

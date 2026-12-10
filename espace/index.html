@@ -10,7 +10,7 @@
 <script type="module" src="/shared/site-auth.js?v=20261210d"></script>
 <link rel="stylesheet" href="/shared/home/fonts-display.css?v=20261104c" />
 <link rel="stylesheet" href="/shared/v5/v5.css?v=20261120a" />
-<link rel="stylesheet" href="espace.css?v=20261210b" />
+<link rel="stylesheet" href="espace.css?v=20261210c" />
 </head>
 <body>
 <header class="es-barre">
@@ -29,6 +29,14 @@
     <h1 id="es-titre"></h1>
     <p class="es-sous" id="es-sous"></p>
   </div>
+
+  <section id="es-carte-s" hidden>
+    <div class="es-dos-tete">
+      <h2>Carte du réseau</h2>
+      <a class="es-btn es-btn-2" href="/surete-reseau/">Plein écran</a>
+    </div>
+    <div class="es-carte"><iframe id="es-carte" title="Veille sûreté réseau : carte" loading="lazy"></iframe></div>
+  </section>
 
   <section>
     <h2>Vos outils</h2>
@@ -54,6 +62,6 @@
 
   <footer class="es-pied" id="es-pied"></footer>
 </main>
-<script src="espace.js?v=20261210b"></script>
+<script src="espace.js?v=20261210c"></script>
 </body>
 </html>

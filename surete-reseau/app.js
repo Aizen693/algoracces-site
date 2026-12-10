@@ -81,6 +81,9 @@
   }
 
   var ecoute = false, etatSess = false;
+  if (window.top !== window) document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('#header .brand, a[href^="bulletin"], a[href^="/"]').forEach(function (a) { a.target = '_top'; });
+  });
   async function demarrer() {
     try { sb = await attendreAuth(); } catch (e) { verrou('Connexion impossible', 'Le service de connexion ne répond pas. Rechargez la page.'); return; }
     var sess = (await sb.auth.getSession()).data.session;
