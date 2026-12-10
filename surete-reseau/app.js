@@ -150,6 +150,9 @@
     map.addSource('st-vig', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'st-vig', type: 'circle', source: 'st-vig', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 15, 11], 'circle-color': 'rgba(0,0,0,0)',
       'circle-stroke-color': ['get', '_color'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 15, 3.5] } });
+    map.addSource('onde', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'onde', type: 'circle', source: 'onde', paint: { 'circle-radius': 10, 'circle-color': 'rgba(0,0,0,0)',
+      'circle-stroke-color': '#DC2626', 'circle-stroke-width': 3, 'circle-stroke-opacity': 0 } });
     map.addSource('agenda', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'ag-halo', type: 'circle', source: 'agenda', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['*', 9, ['get', 'vig']], 15, ['*', 22, ['get', 'vig']]],
       'circle-color': ['get', '_color'], 'circle-opacity': 0.14, 'circle-blur': 0.6 } });
@@ -227,14 +230,21 @@
   function clignoter() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var v3 = ['==', ['get', 'vig'], 3];
+    var dernier = 0;
     (function pas(t) {
-      var a = 0.2 + 0.8 * (0.5 + 0.5 * Math.cos(t / 450));
-      if (map.getLayer('ag-pt')) {
-        map.setPaintProperty('ag-pt', 'text-opacity', ['case', v3, a, 1]);
-        map.setPaintProperty('ag-halo', 'circle-opacity', ['case', v3, 0.08 + 0.22 * a, 0.14]);
-        map.setPaintProperty('st-vig', 'circle-stroke-opacity', ['case', v3, a, 1]);
-      }
       requestAnimationFrame(pas);
+      if (t - dernier < 40) return; // ~25 images par seconde suffisent
+      dernier = t;
+      var a = 0.5 + 0.5 * Math.cos(t / 260);            // clignotement franc, environ 1,6 s
+      var k = (t % 1600) / 1600;                        // onde : s'élargit et s'efface en 1,6 s
+      if (!map.getLayer('onde')) return;
+      map.setPaintProperty('onde', 'circle-radius', ['*', ['get', 'taille'], 10 + 46 * k]);
+      map.setPaintProperty('onde', 'circle-stroke-opacity', 0.9 * (1 - k));
+      map.setPaintProperty('onde', 'circle-stroke-width', 4 - 3 * k);
+      map.setPaintProperty('ag-pt', 'text-opacity', ['case', v3, 0.15 + 0.85 * a, 1]);
+      map.setPaintProperty('ag-halo', 'circle-opacity', ['case', v3, 0.1 + 0.35 * a, 0.14]);
+      map.setPaintProperty('st-vig', 'circle-stroke-opacity', ['case', v3, 0.15 + 0.85 * a, 1]);
+      map.setPaintProperty('st-vig', 'circle-stroke-width', ['case', v3, 2.5 + 2.5 * a, 3]);
     })(0);
   }
 
@@ -252,6 +262,11 @@
       var g = parLieu[k];
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [g.lon, g.lat] },
         properties: { lat: g.lat, lon: g.lon, vig: g.vig, _color: VIG[g.vig], lbl: g.lieu.replace(/ \(.*\)$/, '') + (g.n > 1 ? ' · ' + g.n + ' événements' : '') } };
+    }) });
+    var ondes = Object.keys(parLieu).filter(function (k) { return parLieu[k].vig === 3; }).map(function (k) { return [parLieu[k].lon, parLieu[k].lat, 1]; })
+      .concat(stations.filter(function (s) { return parStation[s.nom] === 3; }).map(function (s) { return [s.lon, s.lat, 0.6]; }));
+    map.getSource('onde').setData({ type: 'FeatureCollection', features: ondes.map(function (o) {
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [o[0], o[1]] }, properties: { taille: o[2] } };
     }) });
     map.getSource('st-vig').setData({ type: 'FeatureCollection', features: stations.filter(function (s) { return parStation[s.nom]; }).map(function (s) {
       return { type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { _color: VIG[parStation[s.nom]], vig: parStation[s.nom] } };
@@ -493,7 +508,7 @@
       var st = stationParNom(form.elements.station.value);
       if (st) { posForm = { lat: st.lat, lon: st.lon }; if (!form.elements.ligne.value) form.elements.ligne.value = st.lignes.join(', '); majPos(); }
     });
-    $('sr-placer-btn').onclick = function () { placement = true; dlg.close(); document.body.classList.add('sr-placement'); $('sr-placer').hidden = false; };
+    $('sr-placer-btn').onclick = commencerPlacement;
     $('sr-placer-x').onclick = function () { finPlacement(false); };
     form.addEventListener('submit', function (e) { e.preventDefault(); enregistrer(); });
     $('sr-suppr').onclick = supprimer;
@@ -504,10 +519,12 @@
     if (ok) majPos();
     dlg.showModal();
   }
+  function commencerPlacement() { placement = true; dlg.close(); document.body.classList.add('sr-placement'); $('sr-placer').hidden = false; }
+
   function majPos() {
     $('sr-pos').innerHTML = posForm ? 'Position : ' + posForm.lat.toFixed(5) + ', ' + posForm.lon.toFixed(5) + ' · <button type="button" id="sr-placer-btn2">déplacer sur la carte</button>'
       : 'Position : choisissez une station ou <button type="button" id="sr-placer-btn2">placez-le sur la carte</button>.';
-    $('sr-placer-btn2').onclick = $('sr-placer-btn').onclick;
+    $('sr-placer-btn2').onclick = commencerPlacement;
   }
 
   function ouvrirDialogue(s) {
