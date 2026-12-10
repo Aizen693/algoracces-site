@@ -232,7 +232,7 @@
       reglages = document.createElement('div'); reglages.className = 'srd-reglages';
       reglages.onclick = function (e) { var b = e.target.closest('button'); if (b) regler(b.dataset.k, b.dataset.v); };
       rendreReglages();
-      ctl.appendChild(panneau); ctl.appendChild(reglages); // boutons retirés à la demande de Gaspar : direct et 3D actifs d'office
+      ctl.appendChild(panneau); // sélecteur lumière et thème retiré à la demande de Gaspar ; boutons retirés à la demande de Gaspar : direct et 3D actifs d'office
       map.getContainer().appendChild(ctl);
       basculer().then(function () { if (actif) vue3d(true); });
     }
