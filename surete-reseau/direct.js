@@ -122,7 +122,7 @@
       fondMasque.forEach(function (id) { map.setLayoutProperty(id, 'visibility', 'none'); });
       map.addImport({ id: 'std3d', url: 'mapbox://styles/mapbox/standard',
         config: { lightPreset: lumiere(), show3dObjects: true, showPointOfInterestLabels: false, showTransitLabels: false } });
-      map.easeTo({ pitch: 62, bearing: -30, zoom: Math.max(map.getZoom(), 15), duration: 1400 });
+      map.easeTo({ center: [4.8565, 45.7598], pitch: 62, bearing: -30, zoom: 15, duration: 1800 });
     } else {
       if (map.getStyle().imports && map.getStyle().imports.some(function (i) { return i.id === 'std3d'; })) map.removeImport('std3d');
       fondMasque.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
@@ -169,8 +169,9 @@
       panneau = document.createElement('div'); panneau.className = 'srd-panneau'; panneau.hidden = true; panneau.setAttribute('aria-live', 'polite');
       var ligne = document.createElement('div'); ligne.className = 'srd-ligne';
       ligne.appendChild(bouton); ligne.appendChild(bouton3d);
-      ctl.appendChild(ligne); ctl.appendChild(panneau);
+      ctl.appendChild(panneau); // boutons retirés à la demande de Gaspar : direct et 3D actifs d'office
       map.getContainer().appendChild(ctl);
+      basculer().then(function () { if (actif) vue3d(true); });
     }
   };
 })();
