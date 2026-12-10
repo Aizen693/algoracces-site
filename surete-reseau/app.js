@@ -80,15 +80,24 @@
     });
   }
 
+  var ecoute = false, etatSess = false;
   async function demarrer() {
     try { sb = await attendreAuth(); } catch (e) { verrou('Connexion impossible', 'Le service de connexion ne répond pas. Rechargez la page.'); return; }
     var sess = (await sb.auth.getSession()).data.session;
     // site-auth.js renvoie cet événement sans changement réel (rafraîchissement du jeton,
     // retour sur l'onglet) : ne recharger que si l'on passe de connecté à déconnecté ou l'inverse.
-    window.addEventListener('algorAuthStateChanged', function (e) {
-      var connecte = !!(e.detail && e.detail.loggedIn);
-      if (connecte !== !!sess) location.reload();
-    });
+    etatSess = !!sess;
+    if (!ecoute) {
+      ecoute = true;
+      // Jamais de rechargement pendant la connexion : supabase-js tient alors le verrou de session,
+      // et la page rechargée (Safari surtout) peut l'attendre sans fin. On relance l'affichage à part.
+      window.addEventListener('algorAuthStateChanged', function (e) {
+        var c = !!(e.detail && e.detail.loggedIn);
+        if (c === etatSess) return;
+        etatSess = c;
+        setTimeout(function () { if (c) demarrer(); else location.replace(location.pathname); }, 400);
+      });
+    }
     if (!sess) {
       verrou('Outil réservé', 'Connectez-vous avec un compte autorisé.', [bouton('Se connecter', function () { window.algorAuth.openLogin && window.algorAuth.openLogin('login'); })]);
       return;

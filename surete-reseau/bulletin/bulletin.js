@@ -40,11 +40,23 @@
     });
   }
 
+  var ecoute = false, etatSess = false;
   async function demarrer() {
     var sb;
     try { sb = await attendreAuth(); } catch (e) { verrou('Connexion impossible', 'Le service de connexion ne répond pas. Rechargez la page.'); return; }
     var sess = (await sb.auth.getSession()).data.session;
-    window.addEventListener('algorAuthStateChanged', function (e) { if (!!(e.detail && e.detail.loggedIn) !== !!sess) location.reload(); });
+    etatSess = !!sess;
+    if (!ecoute) {
+      ecoute = true;
+      // Jamais de rechargement pendant la connexion : supabase-js tient alors le verrou de session,
+      // et la page rechargée (Safari surtout) peut l'attendre sans fin. On relance l'affichage à part.
+      window.addEventListener('algorAuthStateChanged', function (e) {
+        var c = !!(e.detail && e.detail.loggedIn);
+        if (c === etatSess) return;
+        etatSess = c;
+        setTimeout(function () { if (c) demarrer(); else location.replace(location.pathname); }, 400);
+      });
+    }
     if (!sess) { verrou('Document réservé', 'Connectez-vous avec un compte autorisé.', ['Se connecter', function () { window.algorAuth.openLogin && window.algorAuth.openLogin('login'); }]); return; }
     var r = await Promise.all([sb.from('profiles').select('role').eq('id', sess.user.id).maybeSingle(), sb.rpc('a_outil', { p_outil: 'surete-reseau' })]);
     if (!(r[0].data && r[0].data.role === 'admin') && r[1].data !== true) {

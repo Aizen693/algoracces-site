@@ -27,7 +27,7 @@
   var MAX = 50 * 1024 * 1024;
 
   var $ = function (id) { return document.getElementById(id); };
-  var sb, org, chemin = '';
+  var sb, org, chemin = '', ecoute = false, etatSess = false;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function taille(o) { if (o == null) return ''; if (o < 1024) return o + ' o'; if (o < 1048576) return Math.round(o / 1024) + ' Ko'; return (o / 1048576).toFixed(1).replace('.', ',') + ' Mo'; }
@@ -78,7 +78,18 @@
   async function demarrer() {
     try { sb = await attendreAuth(); } catch (e) { verrou('Connexion impossible', 'Le service de connexion ne répond pas. Rechargez la page.'); return; }
     var sess = (await sb.auth.getSession()).data.session;
-    window.addEventListener('algorAuthStateChanged', function (e) { if (!!(e.detail && e.detail.loggedIn) !== !!sess) location.reload(); });
+    etatSess = !!sess;
+    if (!ecoute) {
+      ecoute = true;
+      // Jamais de rechargement pendant la connexion : supabase-js tient alors le verrou de session,
+      // et la page rechargée (Safari surtout) peut l'attendre sans fin. On relance l'affichage à part.
+      window.addEventListener('algorAuthStateChanged', function (e) {
+        var c = !!(e.detail && e.detail.loggedIn);
+        if (c === etatSess) return;
+        etatSess = c;
+        setTimeout(function () { if (c) demarrer(); else location.replace(location.pathname); }, 400);
+      });
+    }
     if (!sess) {
       verrou('Espace client', 'Connectez-vous avec le compte qui vous a été remis.', [['Se connecter', function () { window.algorAuth.openLogin && window.algorAuth.openLogin('login'); }]]);
       return;

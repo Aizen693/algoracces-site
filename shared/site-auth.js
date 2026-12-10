@@ -619,8 +619,12 @@ async function etapeMfa() {
 }
 window.algorAuth.etatMfa = etatMfa;
 
+// Pages qui tiennent leur propre mur (espace client, outils clients) : après connexion,
+// la page décide elle-même ; on ferme simplement la fenêtre.
+const PAGE_MUR_PROPRE = /^\/(espace|surete-reseau)\//.test(location.pathname);
 async function proceedAfterAuth(userId) {
   if (await etapeMfa()) return;
+  if (PAGE_MUR_PROPRE) { removeOverlay(); return; }
   // Visiteur de l'aperçu qui vient de se connecter : la carte a chargé l'échantillon public,
   // on recharge pour qu'elle lise la donnée de son compte.
   if (window.algorPlan === 'visiteur') { location.reload(); return; }
