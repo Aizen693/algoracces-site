@@ -157,6 +157,7 @@
       paint: { 'text-color': ['get', '_color'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 } });
     map.addLayer({ id: 'ag-lbl', type: 'symbol', source: 'agenda', minzoom: 12.5, layout: { 'text-field': ['get', 'lbl'], 'text-size': 12, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-max-width': 14, 'text-optional': true },
       paint: { 'text-color': ['get', '_color'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 } });
+    clignoter();
     map.on('click', 'ag-pt', function (e) { if (placement) return; var p = e.features[0].properties; ouvrirAgenda(p.lat, p.lon); });
     map.on('mouseenter', 'ag-pt', function () { if (!placement) map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'ag-pt', function () { if (!placement) map.getCanvas().style.cursor = ''; });
@@ -222,6 +223,21 @@
       .sort(function (x, y) { return x.date_debut.localeCompare(y.date_debut) || String(x.heure || '').localeCompare(String(y.heure || '')); });
   }
 
+  // Vigilance 3 : losanges, halos et anneaux rouges clignotent (sauf si l'utilisateur a demandé moins d'animations).
+  function clignoter() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var v3 = ['==', ['get', 'vig'], 3];
+    (function pas(t) {
+      var a = 0.2 + 0.8 * (0.5 + 0.5 * Math.cos(t / 450));
+      if (map.getLayer('ag-pt')) {
+        map.setPaintProperty('ag-pt', 'text-opacity', ['case', v3, a, 1]);
+        map.setPaintProperty('ag-halo', 'circle-opacity', ['case', v3, 0.08 + 0.22 * a, 0.14]);
+        map.setPaintProperty('st-vig', 'circle-stroke-opacity', ['case', v3, a, 1]);
+      }
+      requestAnimationFrame(pas);
+    })(0);
+  }
+
   function rendreAgendaCarte(ag) {
     var parLieu = {}, parStation = {};
     ag.forEach(function (e) {
@@ -238,7 +254,7 @@
         properties: { lat: g.lat, lon: g.lon, vig: g.vig, _color: VIG[g.vig], lbl: g.lieu.replace(/ \(.*\)$/, '') + (g.n > 1 ? ' · ' + g.n + ' événements' : '') } };
     }) });
     map.getSource('st-vig').setData({ type: 'FeatureCollection', features: stations.filter(function (s) { return parStation[s.nom]; }).map(function (s) {
-      return { type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { _color: VIG[parStation[s.nom]] } };
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { _color: VIG[parStation[s.nom]], vig: parStation[s.nom] } };
     }) });
   }
 
