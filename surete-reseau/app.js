@@ -129,6 +129,7 @@
         fetch('data/stations.geojson?v=20261209a').then(function (r) { return r.json(); })
       ]).then(function (res) {
         poserReseau(res[0], res[1]);
+        if (window.srDirect) window.srDirect.init(map, function () { return stations; }, function () { return vigStations; });
         return charger();
       }).catch(function (e) { console.error(e); });
     });
@@ -243,6 +244,7 @@
   }
 
   // Vigilance 3 : losanges, halos et anneaux rouges clignotent (sauf si l'utilisateur a demandé moins d'animations).
+  var vigStations = {};
   function clignoter() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var v3 = ['==', ['get', 'vig'], 3];
@@ -266,6 +268,7 @@
 
   function rendreAgendaCarte(ag) {
     var parLieu = {}, parStation = {};
+    vigStations = parStation;
     ag.forEach(function (e) {
       if (e.lat != null && e.lon != null) {
         var k = e.lat.toFixed(4) + ',' + e.lon.toFixed(4);

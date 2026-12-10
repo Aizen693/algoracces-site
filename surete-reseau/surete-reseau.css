@@ -109,3 +109,19 @@ html:not(.sr-attente) #sr-verrou{display:none}
 /* Co-marquage TCL à côté du A */
 #header .brand .sr-sep{display:block;width:1px;height:20px;background:currentColor;opacity:.35}
 #header .brand .sr-tcl{display:block;height:17px;width:auto;flex:none}
+
+/* Réseau en direct (direct.js) */
+.srd{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:max-content;max-width:340px}
+.srd-btn{display:inline-flex;align-items:center;gap:8px;font:600 13px/1 inherit;font-family:inherit;padding:10px 14px;border-radius:8px;border:1px solid rgba(28,29,33,.18);background:#fff;color:#1C1D21;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.srd-btn:hover{background:#F4F2F8}
+.srd-btn.srd-on{background:#1C1D21;color:#fff;border-color:#1C1D21}
+.srd-pt{width:8px;height:8px;border-radius:50%;background:#9CA3AF}
+.srd-on .srd-pt{background:#22C55E;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:srd-pouls 1.6s infinite}
+@keyframes srd-pouls{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media (prefers-reduced-motion:reduce){.srd-on .srd-pt{animation:none}}
+.srd-panneau{background:rgba(255,255,255,.96);border:1px solid rgba(28,29,33,.12);border-radius:8px;padding:9px 12px;font-size:12.5px;line-height:1.45;color:#1C1D21;box-shadow:0 2px 8px rgba(0,0,0,.1);text-align:center}
+.srd-rouge{color:#DC2626}
+.srd-zones{color:#4B5563}
+.srd-src{color:#6B7280;font-size:11px}
+.srd-fiche{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.45}
+.srd-l{min-width:30px;height:30px;border-radius:6px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
