@@ -119,18 +119,45 @@
     map.addLayer({ id: 'rames-cap', type: 'symbol', source: 'rames', minzoom: 12.5, maxzoom: 14,
       layout: { 'icon-image': 'rame-cap', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.45, 17, 0.95], 'icon-rotate': ['get', 'rot'],
         'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }, avant);
-    ['rames', 'rames-cap'].forEach(function (id) {
-      map.on('click', id, function (e) {
-        choisie = e.features[0].properties.n;
-        if (popup) popup.remove();
-        popup = new mapboxgl.Popup({ closeButton: true, maxWidth: '280px', className: 'srd-pop' }).setLngLat(e.lngLat).setHTML('…').addTo(map);
-        popup.on('close', function () { choisie = null; });
-        tic();
-      });
+    // Un seul gestionnaire pour la pastille, la flèche et le modèle 3D : avant, deux clics simultanés
+    // ouvraient deux fiches, la seconde fermait la première et effaçait la rame choisie (fiche « … »).
+    var CLIC = ['rames-3d', 'rames', 'rames-cap'];
+    map.on('click', function (e) {
+      var b = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]];
+      var f = map.queryRenderedFeatures(b, { layers: CLIC.filter(function (id) { return map.getLayer(id); }) })[0];
+      if (!f) return;
+      ouvrirRame(+f.properties.n, f.properties.l, e.lngLat);
+    });
+    CLIC.forEach(function (id) {
       map.on('mouseenter', id, function () { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; });
     });
   }
+
+  // Fiche de la rame + sa ligne mise en avant (les autres s'estompent) tant que la fiche est ouverte.
+  var opaciteLignes = null;
+  function surlignerLigne(l) {
+    if (!map.getLayer('lignes')) return;
+    if (opaciteLignes === null) opaciteLignes = map.getPaintProperty('lignes', 'line-opacity');
+    if (l) {
+      map.setPaintProperty('lignes', 'line-opacity', ['case', ['==', ['get', 'ligne'], l], 1, 0.15]);
+      map.setPaintProperty('lignes', 'line-width', ['case', ['==', ['get', 'ligne'], l], ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 8], ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 4.5]]);
+    } else {
+      map.setPaintProperty('lignes', 'line-opacity', opaciteLignes);
+      map.setPaintProperty('lignes', 'line-width', ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 4.5]);
+      opaciteLignes = null;
+    }
+  }
+  function ouvrirRame(n, l, lngLat) {
+    if (popup) { popup.off('close', fermerRame); popup.remove(); }
+    choisie = n;
+    popup = new mapboxgl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '300px', className: 'srd-pop' })
+      .setLngLat(lngLat).setHTML('<div class="srd-fiche">Ligne ' + esc(l) + '</div>').addTo(map);
+    popup.on('close', fermerRame);
+    surlignerLigne(l);
+    tic();
+  }
+  function fermerRame() { choisie = null; popup = null; surlignerLigne(null); }
 
   // 3D Mapbox Standard (bâtiments et monuments en 3D, lumière selon l'heure) importée sous nos
   // couches ; le fond streets d'origine est masqué le temps de la 3D puis rétabli.
