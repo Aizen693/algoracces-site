@@ -55,8 +55,20 @@ const authStorage = {
 const EMAIL_RETURN = /[#&](access_token|code)=/.test(location.hash)
                   || /[?&]code=/.test(location.search);
 
+// Verrou de session PROPRE À LA PAGE (10/12/2026). Par défaut supabase-js prend un verrou du navigateur
+// partagé par tous les onglets du site : un seul onglet bloqué (page gelée, rechargement en pleine
+// connexion) suffisait à faire tourner le bouton « Se connecter » sans fin dans TOUS les onglets.
+const VERROUS_PAGE = {};
+async function verrouPage(nom, _delai, fn) {
+  const avant = VERROUS_PAGE[nom] || Promise.resolve();
+  const courant = avant.catch(() => null).then(() => fn());
+  VERROUS_PAGE[nom] = courant.catch(() => null);
+  return await courant;
+}
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
+    lock: verrouPage,
     storageKey: 'carto-admin-auth',
     storage: authStorage,
     flowType: 'implicit',
