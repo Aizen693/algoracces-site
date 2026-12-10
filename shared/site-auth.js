@@ -277,6 +277,12 @@ const OVERLAY_HTML = `
                 <span class="sa-btn-arrow">${ICON_ARROW}</span>
               </span>
             </button>
+            <a href="/espace/" id="sa-goto-espace" class="sa-submit sa-submit-ghost sa-espace" hidden>
+              <span class="sa-submit-content">
+                <span class="sa-btn-text">Espace client</span>
+                <span class="sa-btn-arrow">${ICON_ARROW}</span>
+              </span>
+            </a>
             <a href="/compte/securite/" class="sa-link sa-upgrade-logout">Sécurité du compte</a>
             <a href="#" id="sa-account-logout" class="sa-link sa-upgrade-logout">Se déconnecter</a>
           </div>
@@ -454,6 +460,8 @@ const OVERLAY_CSS = `
 .sa-perks li svg { display: none; }
 .sa-upgrade-logout { display: inline-block; margin-top: 16px; }
 .sa-account-plan-line { font-size: 14px; color: var(--sa-ink-2); }
+.sa-espace { display: flex; align-items: center; justify-content: center; box-sizing: border-box; margin-top: 10px; text-decoration: none; }
+.sa-espace[hidden] { display: none !important; }
 
 .sa-foot { display: flex; gap: 9px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--sa-line); font-size: 13px; color: var(--sa-muted); }
 .sa-foot-sep { opacity: .5; }
@@ -996,12 +1004,18 @@ async function openLogin(vue) {
       const m = await etatMfa();
       if (m === 'defi' || (m === 'inscrire' && !SUR_PAGE_SECURITE)) { switchView(m === 'defi' ? 'mfa' : 'mfarequise'); return; }
       const profile = await fetchProfile(user.id);
-      if (hasZoneAccess(profile)) {
+      // Espace client (10/12/2026) : l'équipe Algor Acces et les comptes rattachés à une organisation cliente.
+      let org = null;
+      try { org = (await supabase.rpc('mon_organisation')).data; } catch (_) { /* sans espace */ }
+      const espace = !!org || profile?.role === 'admin';
+      overlayEl.querySelector('#sa-goto-espace').hidden = !espace;
+      overlayEl.querySelector('#sa-goto-theatres').hidden = !hasZoneAccess(profile);
+      if (hasZoneAccess(profile) || org) {
         // Connecté avec accès → vue récap compte.
         overlayEl.querySelector('#sa-account-email').textContent = user.email || '—';
         const planLabel = profile.role === 'admin' ? 'admin'
                          : profile.role === 'editor' ? 'editor'
-                         : (profile.plan || 'premium');
+                         : hasZoneAccess(profile) ? (profile.plan || 'premium') : 'espace client';
         overlayEl.querySelector('#sa-account-plan').textContent = planLabel;
         switchView('account');
         return;
