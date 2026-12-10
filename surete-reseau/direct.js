@@ -96,7 +96,12 @@
     var avant = map.getLayer('sig-glow') ? 'sig-glow' : undefined;
     if (!map.getLayer('batiments-3d') && map.getSource('composite')) {
       map.addLayer({ id: 'batiments-3d', type: 'fill-extrusion', source: 'composite', 'source-layer': 'building', minzoom: 13, filter: ['==', 'extrude', 'true'],
-        paint: { 'fill-extrusion-color': '#E6E4EA', 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'min_height'], 'fill-extrusion-opacity': 0.55 } }, 'lignes-halo');
+        paint: { 'fill-extrusion-color': '#EFE9DC',
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14.2, ['get', 'height']],
+          'fill-extrusion-base': ['case', ['>=', ['get', 'min_height'], 0], ['get', 'min_height'], 0],
+          'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true, 'fill-extrusion-edge-radius': 0.35,
+          'fill-extrusion-ambient-occlusion-intensity': 0.4, 'fill-extrusion-ambient-occlusion-radius': 3.5,
+          'fill-extrusion-height-transition': { duration: 900, delay: 0 } } }, 'lignes-halo');
     }
     map.addSource('rames', { type: 'geojson', data: vide });
     map.addSource('rames-3d', { type: 'geojson', data: vide });
@@ -105,7 +110,8 @@
     map.addLayer({ id: 'rames', type: 'circle', source: 'rames', maxzoom: 14.5,
       paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 5.5], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.4 } }, avant);
     map.addLayer({ id: 'rames-3d', type: 'fill-extrusion', source: 'rames-3d', minzoom: 13,
-      paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 14, 'fill-extrusion-base': 2, 'fill-extrusion-opacity': 0.95 } }, avant);
+      paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 14, 'fill-extrusion-base': 2, 'fill-extrusion-opacity': 1,
+        'fill-extrusion-vertical-gradient': true, 'fill-extrusion-edge-radius': 0.45, 'fill-extrusion-emissive-strength': 0.35 } }, avant);
     ['rames', 'rames-3d'].forEach(function (id) {
       map.on('click', id, function (e) {
         choisie = e.features[0].properties.n;
@@ -119,7 +125,22 @@
     });
   }
 
+  // Ambiance 3D reprise de /carte/sites-3d/ (validée) : brume légère et soleil à ombres portées.
+  function ambiance(v) {
+    if (v) {
+      if (map.setFog) map.setFog({ color: 'rgb(244,242,248)', 'high-color': 'rgb(210,200,235)', 'horizon-blend': 0.06, 'space-color': 'rgb(233,230,242)', 'star-intensity': 0 });
+      if (map.setLights) map.setLights([
+        { id: 'ambient', type: 'ambient', properties: { color: '#ffffff', intensity: 0.5 } },
+        { id: 'sun', type: 'directional', properties: { color: '#fff6ea', intensity: 0.85, direction: [216, 42], 'cast-shadows': true, 'shadow-intensity': 0.7 } }
+      ]);
+    } else {
+      if (map.setFog) map.setFog(null);
+      if (map.setLights) map.setLights(null);
+    }
+  }
+
   function visibilite(v) {
+    ambiance(v);
     ['rames', 'rames-3d', 'rames-alerte', 'batiments-3d'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); });
     panneau.hidden = !v;
   }
