@@ -46,8 +46,11 @@
     var sess = (await sb.auth.getSession()).data.session;
     window.addEventListener('algorAuthStateChanged', function (e) { if (!!(e.detail && e.detail.loggedIn) !== !!sess) location.reload(); });
     if (!sess) { verrou('Document réservé', 'Connectez-vous avec un compte autorisé.', ['Se connecter', function () { window.algorAuth.openLogin && window.algorAuth.openLogin('login'); }]); return; }
-    var r = await sb.from('profiles').select('role').eq('id', sess.user.id).maybeSingle();
-    if (!r.data || r.data.role !== 'admin') { verrou('Accès réservé', 'Ce document n\'est pas encore ouvert.'); return; }
+    var r = await Promise.all([sb.from('profiles').select('role').eq('id', sess.user.id).maybeSingle(), sb.rpc('a_outil', { p_outil: 'surete-reseau' })]);
+    if (!(r[0].data && r[0].data.role === 'admin') && r[1].data !== true) {
+      verrou('Accès réservé', 'Ce document s\'ouvre depuis votre espace client, avec la double authentification.', ['Aller à mon espace', function () { location.href = '/espace/'; }]);
+      return;
+    }
 
     var J0 = jour(0), J1 = jour(1), J7 = jour(7);
     var res = await Promise.all([

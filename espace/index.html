@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr" class="es-attente">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Espace client · Algor Acces</title>
+<!-- Espace client fermé : un client = une organisation. Il n'y voit que ses outils et ses dossiers.
+     Aucune donnée dans la page : la RLS (a_outil, espace_autorise) fait le mur. -->
+<script type="module" src="/shared/site-auth.js?v=20261124a"></script>
+<link rel="stylesheet" href="/shared/home/fonts-display.css?v=20261104c" />
+<link rel="stylesheet" href="/shared/v5/v5.css?v=20261120a" />
+<link rel="stylesheet" href="espace.css?v=20261210b" />
+</head>
+<body>
+<header class="es-barre">
+  <div class="es-marque" id="es-marque">
+    <svg viewBox="0 0 100 100" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M16 90 L28 90 L46.4 40 L34.4 40 Z M74 90 L86 90 L75 62 L63 62 Z M50 5 L59 14 L50 23 L41 14 Z"/></svg>
+    <span class="es-nom-site">Algor Acces</span>
+  </div>
+  <div class="es-compte" id="es-compte"></div>
+</header>
+
+<div id="es-verrou" role="status" aria-live="polite"><b id="es-verrou-t">Vérification de l'accès…</b><p id="es-verrou-p"></p><div id="es-verrou-a"></div></div>
+
+<main id="es">
+  <div class="es-tete">
+    <p class="es-sur">Espace client</p>
+    <h1 id="es-titre"></h1>
+    <p class="es-sous" id="es-sous"></p>
+  </div>
+
+  <section>
+    <h2>Vos outils</h2>
+    <div class="es-outils" id="es-outils"></div>
+  </section>
+
+  <section id="es-dossiers-s">
+    <div class="es-dos-tete">
+      <h2>Vos dossiers</h2>
+      <div class="es-dos-actions">
+        <button type="button" class="es-btn es-btn-2" id="es-nouveau">Nouveau dossier</button>
+        <label class="es-btn" for="es-fichier">Déposer des fichiers</label>
+        <input type="file" id="es-fichier" multiple hidden>
+      </div>
+    </div>
+    <nav class="es-fil" id="es-fil" aria-label="Emplacement"></nav>
+    <div class="es-depot" id="es-depot">
+      <table class="es-table"><thead><tr><th>Nom</th><th class="n">Taille</th><th class="n">Modifié</th><th></th></tr></thead><tbody id="es-liste"></tbody></table>
+      <p class="es-vide" id="es-vide" hidden>Ce dossier est vide. Glissez des fichiers ici pour les déposer.</p>
+    </div>
+    <p class="es-etat" id="es-etat" role="status" aria-live="polite"></p>
+  </section>
+
+  <footer class="es-pied" id="es-pied"></footer>
+</main>
+<script src="espace.js?v=20261210a"></script>
+</body>
+</html>

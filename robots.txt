@@ -4,5 +4,7 @@ Disallow: /admin/
 Disallow: /archive/
 Disallow: /dashboard/
 Disallow: /cloud/
+Disallow: /espace/
+Disallow: /surete-reseau/
 
 Sitemap: https://algoracces.fr/sitemap.xml

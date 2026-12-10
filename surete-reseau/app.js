@@ -93,8 +93,12 @@
       verrou('Outil réservé', 'Connectez-vous avec un compte autorisé.', [bouton('Se connecter', function () { window.algorAuth.openLogin && window.algorAuth.openLogin('login'); })]);
       return;
     }
-    var r = await sb.from('profiles').select('role').eq('id', sess.user.id).maybeSingle();
-    if (!r.data || r.data.role !== 'admin') { verrou('Accès réservé', 'Cet outil est en construction et n\'est pas encore ouvert.'); return; }
+    // Algor Acces (admin) ou organisation cliente qui a l'outil (a_outil exige aussi la double authentification).
+    var r = await Promise.all([sb.from('profiles').select('role').eq('id', sess.user.id).maybeSingle(), sb.rpc('a_outil', { p_outil: 'surete-reseau' })]);
+    if (!(r[0].data && r[0].data.role === 'admin') && r[1].data !== true) {
+      verrou('Accès réservé', 'Cet outil s\'ouvre depuis votre espace client, avec la double authentification.', [bouton('Aller à mon espace', function () { location.href = '/espace/'; })]);
+      return;
+    }
     document.documentElement.classList.remove('sr-attente');
     initCarte();
   }
