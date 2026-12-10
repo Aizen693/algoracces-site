@@ -84,7 +84,7 @@
   }
 
   function fiche(r, info, zone) {
-    return '<div class="srd-fiche"><div class="srd-l" style="background:' + esc(info.c) + '">' + esc(r.l === 'RX' ? 'RX' : r.l) + '</div>' +
+    return '<div class="srd-fiche"><div class="srd-pastille" style="background:' + esc(info.c) + '">' + esc(r.l === 'RX' ? 'RX' : r.l) + '</div>' +
       '<div><b>' + esc(MODE[info.m] || '') + ' ' + esc(r.l) + '</b> vers ' + esc(r.dest) + '<br>' +
       (r.aQuai ? 'À quai : ' : 'Prochain arrêt : ') + esc(r.arret) + ' · ' + hhmm(r.heure) +
       (zone ? '<br><span class="srd-rouge">Zone de vigilance ' + zone.v + ' : ' + esc(zone.nom) + '</span>' : '') + '</div></div>';
