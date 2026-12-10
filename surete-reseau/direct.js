@@ -124,13 +124,27 @@
   // 3D Mapbox Standard (bâtiments et monuments en 3D, lumière selon l'heure) importée sous nos
   // couches ; le fond streets d'origine est masqué le temps de la 3D puis rétabli.
   var NOS = /^(lignes|stations|st-vig|onde|ag-|sig-|rames)/, fondMasque = [], en3d = false;
-  function lumiere() {
-    var h = Math.floor(secondesParis() / 3600);
-    return h >= 8 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : h >= 6 && h < 8 ? 'dawn' : 'night';
+  // Lumière d'après la hauteur réelle du soleil à Lyon (formule NOAA simplifiée) :
+  // au-dessus de 6° jour, entre -6° et 6° aube (matin) ou soir, en dessous nuit.
+  function hauteurSoleil(d) {
+    var rad = Math.PI / 180, j = (d.getTime() / 864e5) + 2440587.5 - 2451545.0;
+    var L = (280.46 + 0.9856474 * j) % 360, g = (357.528 + 0.9856003 * j) % 360;
+    var lam = (L + 1.915 * Math.sin(g * rad) + 0.02 * Math.sin(2 * g * rad)) * rad, eps = (23.439 - 4e-7 * j) * rad;
+    var dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    var tsl = ((280.46061837 + 360.98564736629 * j + 4.84) % 360) * rad, ah = tsl - ra, lat = 45.76 * rad;
+    return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ah)) / rad;
   }
-  // Réglages par défaut du style Standard : ville réaliste (façades, monuments, arbres), fond atténué
-  // pour faire ressortir le réseau TCL, sans commerces ni arrêts Mapbox (nos stations suffisent).
-  var reglage = { lightPreset: null, theme: 'faded' };
+  function lumiere() {
+    var now = new Date(), h = hauteurSoleil(now);
+    if (h > 6) return 'day';
+    if (h < -6) return 'night';
+    return hauteurSoleil(new Date(now.getTime() + 6e5)) > h ? 'dawn' : 'dusk'; // soleil qui monte : matin
+  }
+  // Réglages par défaut du style Standard : ville réaliste (façades, monuments, arbres), couleurs
+  // classiques, sans commerces ni arrêts Mapbox (nos stations suffisent).
+  var reglage = { lightPreset: null, theme: 'default' };
+  // Sans choix manuel, la lumière suit le soleil : recalée chaque minute.
+  setInterval(function () { if (en3d && !reglage.lightPreset) { map.setConfigProperty('std3d', 'lightPreset', lumiere()); rendreReglages(); } }, 60000);
   function CONFIG_STD() {
     return { lightPreset: reglage.lightPreset || lumiere(), theme: reglage.theme,
       show3dObjects: true, show3dBuildings: true, show3dFacades: true, show3dLandmarks: true, show3dTrees: true,
