@@ -621,6 +621,7 @@
   .bs-enq .bs-btn:hover { background: var(--on-night); color: var(--night); }
   .bs-enq-note { margin-top: 8px !important; font-size: 12px; color: var(--muted); }
   .bs-mes-enq { position: absolute; left: 16px; top: 108px; z-index: 4; padding: 9px 14px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(18, 18, 22, .6); color: var(--on-night); font: inherit; font-size: 13px; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  @media (max-width: 900px) { .bs-vers-argos, .bs-mes-enq { transition: opacity .2s, visibility .2s; } .bs-toile[data-defile]:not([data-accueil]) :is(.bs-vers-argos, .bs-mes-enq) { opacity: 0; visibility: hidden; } }
   .bs-mes-enq:hover { border-color: var(--on-night); }
   .bs-toile[data-accueil] .bs-mes-enq { top: 18px; left: auto; right: 16px; }
   .bs-hist { position: absolute; left: 16px; top: 152px; z-index: 5; width: min(380px, calc(100% - 32px)); max-height: 60%; overflow-y: auto; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 14px; background: rgba(18, 18, 22, .94); color: var(--on-night); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
@@ -659,7 +660,7 @@
   /* panneau épuré : le risque en tête, la réponse, puis un seul bouton pour le reste */
   .bs-panneau[data-epure]:not([data-details]) .bs-risque > :not(.bs-risque-tete):not(.bs-risque-barre):not(.bs-risque-zones), .bs-panneau[data-epure]:not([data-details]) #bs-scen, .bs-panneau[data-epure]:not([data-details]) .bs-fiab { display: none !important; }
   .bs-panneau[data-epure]:not([data-details]) .bs-risque-barre { margin-bottom: 0; }
-  .bs-details-btn { display: block; margin: 0 0 18px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: .8; }
+  .bs-details-btn { display: block; margin: 12px 0 18px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: .8; }
   .bs-details-btn:hover { opacity: 1; }
   /* 09/12/2026 : panneau épuré une fois la réponse rendue ; ce qui reste sert à agir */
   .bs-panneau[data-epure] .bs-pan-bilan, .bs-panneau[data-epure] .bs-pan-sorties-titre, .bs-panneau[data-epure] .bs-enq[data-silence] > p:first-child, .bs-panneau[data-epure] .bs-enq-note { display: none; }
@@ -702,17 +703,33 @@
   .bs-dossier small { margin-left: 5px; font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
   .bs-dos-titre { margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 500; }
   .bs-dos-corps { padding-top: 14px; }
-  .bs-dos-per, .bs-dos-orig, .bs-dos-vide { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .bs-dos-per, .bs-dos-vide { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
   .bs-dos-filtres { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
   .bs-dos-filtres button { padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
   .bs-dos-filtres button:hover { border-color: rgba(255, 255, 255, .55); }
   .bs-dos-filtres button[aria-pressed="true"] { background: var(--on-night); border-color: var(--on-night); color: #101114; }
   .bs-dossier h5 { margin: 20px 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
   .bs-dos-faits, .bs-dos-barres { list-style: none; margin: 0; padding: 0; }
-  .bs-dos-faits li { padding: 10px 0; border-top: 1px solid var(--line); }
-  .bs-dos-t { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 14.5px; line-height: 1.4; }
-  .bs-dos-faits li:not([data-grave]) .bs-dos-t { opacity: .82; }
-  .bs-panneau .bs-rep .bs-dos-t button { flex: none; min-width: 24px; height: 22px; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; background: none; font: inherit; font-size: 11.5px; cursor: pointer; }
+  .bs-dos-faits li { border-top: 1px solid var(--line); }
+  .bs-panneau .bs-rep .bs-dos-ligne { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; width: 100%; margin: 0; padding: 12px 0; border: 0; border-radius: 0; background: none; color: var(--on-night); font: inherit; font-size: 14.5px; line-height: 1.4; text-align: left; cursor: pointer; }
+  .bs-dos-ligne::after { content: "+"; grid-column: 3; grid-row: 1; width: 14px; font-size: 18px; line-height: 1.15; text-align: center; color: var(--muted); }
+  .bs-dos-ligne[aria-expanded="true"]::after { content: "−"; }
+  .bs-dos-nom { grid-column: 1; grid-row: 1; }
+  .bs-dos-faits li[data-grave] .bs-dos-nom { font-weight: 500; }
+  .bs-dos-ligne:hover .bs-dos-nom { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: 3px; }
+  .bs-dos-sous { grid-column: 1; grid-row: 2; font-size: 12.5px; color: var(--muted); }
+  .bs-dos-num { grid-column: 2; grid-row: 1; align-self: start; min-width: 22px; height: 20px; padding: 0 5px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; font-size: 11.5px; line-height: 18px; text-align: center; }
+  .bs-dos-detail { padding: 0 0 14px; }
+  .bs-dos-detail > p:first-child { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--on-night); }
+  .bs-dos-agir { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+  .bs-panneau .bs-rep .bs-dos-agir > * { display: inline-flex; align-items: center; min-height: 34px; margin: 0; padding: 0 13px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px; background: none; color: var(--on-night); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+  .bs-panneau .bs-rep .bs-dos-agir > *:hover { border-color: rgba(255, 255, 255, .7); }
+  .bs-dos-periode { margin: 0 0 12px; }
+  .bs-dos-periode button[aria-busy] { opacity: .5; }
+  .bs-dos-periode span { align-self: center; font-size: 13px; color: var(--muted); }
+  .bs-argos-texte .bs-cle { color: var(--on-night); font-size: 18px; line-height: 1.45; letter-spacing: -.005em; }
+  .bs-argos-texte .bs-pt { position: relative; margin: 0; padding: 9px 0 9px 16px; border-top: 1px solid var(--line); }
+  .bs-argos-texte .bs-pt::before { content: ""; position: absolute; left: 1px; top: 18px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
   .bs-dos-meta { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
   .bs-dos-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .bs-dos-meta a:hover { color: var(--on-night); }
@@ -776,9 +793,10 @@
     <p class="bs-rech-cadre" id="bs-rech-cadre"></p>
     <div class="bs-rech-plus">
       <div class="bs-rech-idees" id="bs-rech-idees">
-        <button type="button">Nos camions relient Bamako à Mopti par Ségou : quel risque sur ces routes ?</button>
-        <button type="button">Que se passe-t-il autour de Tillabéri ces dernières semaines ?</button>
-        <button type="button">Quels incidents entre Gao et Tombouctou depuis un mois ?</button>
+        <button type="button">Que s'est-il passé aujourd'hui au Mali ?</button>
+        <button type="button">Quel risque sur la route de Bamako à Mopti ?</button>
+        <button type="button">Combien d'attaques au Burkina Faso ces 30 derniers jours ?</button>
+        <button type="button">Quels groupes sont actifs à Kidal ?</button>
       </div>
     </div>
   </div>
@@ -2578,15 +2596,21 @@
     return out.slice(0, 4);
   }
   function soumettre(q) { var c = $('bs-rech-champ'), f = $('bs-rech-form'); c.value = q; if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true })); }
+  /* 14/12/2026 : la suite de l'enquête en un clic, écrite comme on la dirait. Les chiffres et le risque ne sont pas
+     affichés d'office : ils sont proposés ici, et n'arrivent que si on les demande. */
   function blocSuites(d) {
     var pan = $('bs-panneau'), anc = pan.querySelector('.bs-suites'); if (anc) anc.remove();
-    var pts = pointsDe(d); if (!pts.length) return;
-    var b = el('div', { class: 'bs-suites' }, [el('p', { text: 'À approfondir' }), el('div', { class: 'bs-points' }, pts.map(function (x) {
-      var bt = el('button', { type: 'button', title: x.question }, [el('b', { text: x.nom }), x.detail ? el('small', { text: x.detail }) : null]);
-      bt.addEventListener('click', function () { pointSuivant = x.nom; soumettre(x.question); });
+    var ds = d.dossier, zone = (ds && ds.zone) || '', i = ds ? ds.intention : '', out = [];
+    if (zone && ds) [['faits', 'Les faits de la semaine', 'que s\'est-il passé cette semaine ?'], ['risque', 'Les risques', 'quels sont les risques ?'], ['acteurs', 'Les groupes actifs', 'quels groupes sont actifs ?'], ['chiffres', 'Les chiffres sur 30 jours', 'combien d\'incidents ces 30 derniers jours ?']]
+      .forEach(function (x) { if (x[0] !== i) out.push({ nom: x[1], question: zone + ' : ' + x[2], point: zone + ', ' + { faits: 'faits', risque: 'risques', acteurs: 'groupes', chiffres: 'chiffres' }[x[0]] }); });
+    pointsDe(d).slice(0, ds ? 2 : 4).forEach(function (x) { out.push({ nom: ds && x.detail !== 'acteur' ? 'Zoom sur ' + x.nom : x.nom, question: x.question, point: x.nom }); });
+    if (!out.length) return;
+    var b = el('div', { class: 'bs-suites' }, [el('p', { text: 'Et ensuite ?' }), el('div', { class: 'bs-points' }, out.map(function (x) {
+      var bt = el('button', { type: 'button', title: x.question, text: x.nom });
+      bt.addEventListener('click', function () { pointSuivant = x.point; soumettre(x.question); });
       return bt;
     }))]);
-    var apres = (d.dossier && d.dossier.intention !== 'risque' && $('bs-dossier')) || pan.querySelector('.bs-fiab') || $('bs-argos-texte'); if (apres) apres.parentNode.insertBefore(b, apres.nextSibling); else pan.appendChild(b);
+    var apres = pan.querySelector('.bs-details-btn') || pan.querySelector('.bs-fiab') || $('bs-argos-texte'); if (apres) apres.parentNode.insertBefore(b, apres.nextSibling); else pan.appendChild(b);
   }
   function blocFil() {
     var pan = $('bs-panneau'), anc = pan.querySelector('.bs-fil'); if (anc) anc.remove();
@@ -2793,15 +2817,14 @@
   /* 14/12/2026 (Gaspar : « des statistiques que quand la question est orientée pour ça, un outil où je peux tout avoir
      avec mes sources ») : le dossier rassemble TOUS les faits de la zone et de la période, calculés par le serveur
      (dossier.ts), sans modèle. La question choisit l'onglet ouvert ; les autres restent à un clic. */
-  var dossierN = {}, dossierOnglet = '', dossierTheme = '', dossierPlus = false;
+  var dossierVue = null, dossierOuvert = '', dossierN = {}, dossierOnglet = '', dossierTheme = '', dossierPlus = false;
   /* le niveau de risque ne répond qu'à une question de risque ou de route. Une réponse d'avant le 14/12/2026, rejouée
      depuis la session ou une enquête, n'a pas de dossier : on lit alors la question elle même. */
   function veutRisque(d) { return d.dossier ? d.dossier.intention === 'risque' : /\b(risques?|dangers?|dangereu\w*|menaces?|securite|expose\w*|routes?|itineraires?|trajets?|convois?|camions?|axes?)\b|\b(est|sont)[ -](ce |il |elle )?(sur|sure)s?\b|(peut|peux|puis)[ -](on|je).*(aller|envoyer|circuler|voyager|rouler|passer|rendre)/.test(sansAccent(d.question)); }
   function risqueDemande() { var d = argosDonnees; return d && d.risque && veutRisque(d) ? d.risque : null; }
   function dateJour(iso) { var t = new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return maj(t); }
-  var FAMILLES = { terrain: ['de terrain', 'de terrain'], carte: ['de la carte', 'de la carte'], presse: ['de presse', 'de presse'], radio: ['de radio', 'de radio'], note: ['note d\'analyse', 'notes d\'analyse'] };
   function blocDossier(d, parN) {
-    dossierN = parN; dossierTheme = ''; dossierPlus = false;
+    dossierN = parN; dossierVue = null; dossierOuvert = ''; dossierTheme = ''; dossierPlus = false;
     dossierOnglet = { chiffres: 'chiffres', risque: 'risque', acteurs: 'acteurs' }[d.intention] || 'faits';
     var z = $('bs-dossier'), tx = $('bs-argos-texte'); if (!z) return;
     /* question de risque : le niveau d'abord ; sinon la réponse écrite d'abord, le dossier dessous */
@@ -2820,20 +2843,53 @@
     /* les blocs du risque sont gardés tels quels, rangés dans leur onglet */
     var garde = document.createDocumentFragment(); if (rq) garde.appendChild(rq); if (sc) garde.appendChild(sc);
     z.textContent = '';
-    if (onglets.length === 1) z.appendChild(el('h4', { class: 'bs-dos-titre' }, [document.createTextNode('Les faits et leurs sources'), el('small', { text: String(d.total) })]));
+    if (onglets.length === 1) z.appendChild(el('h4', { class: 'bs-dos-titre' }, [document.createTextNode('Les faits et leurs sources'), el('small', { text: String((dossierVue || d).total) })]));
     else z.appendChild(el('div', { class: 'bs-dos-onglets', role: 'tablist', 'aria-label': 'Contenu du dossier' }, onglets.map(function (o) {
       var b = el('button', { type: 'button', role: 'tab', 'aria-selected': String(o[0] === actif) }, [document.createTextNode(o[1]), o[2] !== '' ? el('small', { text: String(o[2]) }) : null]);
       b.addEventListener('click', function () { dossierOnglet = o[0]; majDossier(); var n = z.querySelector('[aria-selected="true"]'); if (n) n.focus({ preventScroll: true }); });
       return b;
     })));
     var corps = el('div', { class: 'bs-dos-corps', role: 'tabpanel' }); z.appendChild(corps);
+    if (actif === 'faits') corps.appendChild(choixPeriode(d));
+    var dp = d; if (actif === 'faits' && dossierVue) d = dossierVue;
     if (actif !== 'risque') corps.appendChild(el('p', { class: 'bs-dos-per', text: [d.zone || 'Toutes zones', d.periode].join(', ') + (d.filtre ? ', ' + d.filtre : '') + (d.sujet ? ', sujet : ' + d.sujet : '') + (d.elargi ? '. Peu de faits récents : période élargie.' : '.') }));
-    if (actif === 'faits') dosFaits(corps, d); else if (actif === 'chiffres') dosChiffres(corps, d); else if (actif === 'acteurs') dosActeurs(corps, d);
+    d = dp; if (actif === 'faits') dosFaits(corps, dossierVue || d); else if (actif === 'chiffres') dosChiffres(corps, d); else if (actif === 'acteurs') dosActeurs(corps, d);
     var coin2 = actif === 'risque' ? corps : el('div', { hidden: '' }); coin2.appendChild(garde); if (actif !== 'risque') z.appendChild(coin2);
+  }
+  /* la période des faits se change sur place : ni nouvelle question, ni œil, ni quota */
+  function choixPeriode(d) {
+    var v = dossierVue || d, duree = Math.round((new Date(v.au) - new Date(v.du)) / 864e5) + 1;
+    return el('div', { class: 'bs-dos-filtres bs-dos-periode', role: 'group', 'aria-label': 'Période' }, [[2, 'Aujourd\'hui'], [7, '7 jours'], [30, '30 jours'], [90, '3 mois']].map(function (x) {
+      var b = el('button', { type: 'button', text: x[1], 'aria-pressed': String(Math.abs(duree - x[0]) <= (x[0] > 7 ? 1 : x[0] === 7 ? 1 : 0)) });
+      b.addEventListener('click', function () { changerPeriode(d, x[0], b); }); return b;
+    }));
+  }
+  async function changerPeriode(d, jours, b) {
+    var monJeu = jeu, auj = new Date().toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }), min = new Date(Date.parse(auj) - (jours - 1) * 864e5).toISOString().slice(0, 10);
+    b.setAttribute('aria-busy', 'true');
+    try {
+      var j = await jetonArgos(); if (!j) throw new Error('connexion');
+      var r = await fetch(URL_ARGOS, { method: 'POST', headers: { Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' }, body: JSON.stringify({ question: (argosDonnees.question + ' ' + (d.zone || '')).trim().slice(0, 500), dossier_seul: true, date_min: min, date_max: auj }) });
+      var o = await r.json(); if (monJeu !== jeu) return; if (!r.ok || !o.dossier) throw new Error('vide');
+      dossierVue = o.dossier; dossierTheme = ''; dossierPlus = false; dossierOuvert = ''; majDossier();
+    } catch (e) { if (monJeu !== jeu) return; b.removeAttribute('aria-busy'); var n = b.parentNode.querySelector('span') || b.parentNode.appendChild(el('span')); n.textContent = 'Période indisponible, réessayez.'; }
+  }
+  /* un numéro de la réponse ouvre le fait correspondant, juste dessous */
+  function ouvrirFait(ref) {
+    var d = argosDonnees && argosDonnees.dossier; if (!d || !d.faits.some(function (x) { return x.ref === ref; })) return false;
+    dossierVue = null; dossierOnglet = 'faits'; dossierTheme = ''; dossierPlus = dossierPlus || d.faits.slice(0, 12).every(function (x) { return x.ref !== ref; }); dossierOuvert = ref; majDossier();
+    var li = $('bs-dossier').querySelector('li[data-ouvert]'); if (li) li.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    return true;
+  }
+  function detailFait(x, d, meta, titre) {
+    var bs = [], url = x.source && /^https?:/.test(x.source.url || '') ? x.source.url : '';
+    if (url) bs.push(el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Lire l\'article' }));
+    if (x.lat !== null && x.lon !== null && isFinite(x.lat) && isFinite(x.lon)) { var c = el('button', { type: 'button', text: 'Voir sur la carte' }); c.addEventListener('click', function () { viserSurCarte({ n: '', lat: x.lat, lon: x.lon, lieu: x.lieu, titre: x.titre, type: x.nature, date: x.date, categorie: x.famille === 'terrain' ? 'humint' : 'osint', statut: x.statut, source: x.source }); }); bs.push(c); }
+    if (x.titre) { var q = 'Que sait-on de ceci : ' + titre.slice(0, 160) + (d.zone && sansAccent(titre).indexOf(sansAccent(d.zone)) < 0 ? ' (' + d.zone + ')' : '') + ' ?', cr = el('button', { type: 'button', text: 'En savoir plus', title: q }); cr.addEventListener('click', function () { pointSuivant = (x.lieu || titre.split(/\s+/).slice(0, 4).join(' ')); soumettre(q); }); bs.push(cr); }
+    return el('div', { class: 'bs-dos-detail' }, [el('p', { text: x.resume || (x.famille === 'terrain' ? 'Fait rapporté par le terrain. La source est protégée, seuls la nature, le lieu et la date sont montrés.' : 'Seul le titre est disponible dans la base.') }), meta, bs.length ? el('div', { class: 'bs-dos-agir' }, bs) : null]);
   }
   function dosFaits(corps, d) {
     if (!d.total) { corps.appendChild(el('p', { class: 'bs-dos-vide', text: 'Aucun fait dans la base sur cette période. Cela ne veut pas dire qu\'il ne s\'est rien passé.' })); return; }
-    corps.appendChild(el('p', { class: 'bs-dos-orig', text: Object.keys(FAMILLES).filter(function (k) { return d.parFamille[k]; }).map(function (k) { return d.parFamille[k] + ' ' + FAMILLES[k][d.parFamille[k] > 1 ? 1 : 0]; }).join(', ') }));
     if (d.themes.length > 1) corps.appendChild(el('div', { class: 'bs-dos-filtres' }, [['', 'Tout', d.total]].concat(d.themes.map(function (t) { return [t[0], t[0], t[1]]; })).map(function (t) {
       var b = el('button', { type: 'button', 'aria-pressed': String(dossierTheme === t[0]) }, [document.createTextNode(t[1]), el('small', { text: String(t[2]) })]);
       b.addEventListener('click', function () { dossierTheme = t[0]; dossierPlus = false; majDossier(); }); return b;
@@ -2847,7 +2903,12 @@
       if (x.famille === 'terrain') meta.appendChild(el('span', { text: 'Terrain, ' + (x.statut === 'corrobore' ? 'recoupé' : 'non recoupé') }));
       else [x.source].concat(x.autres).filter(Boolean).forEach(function (s, i) { if (i) meta.appendChild(document.createTextNode(', ')); var nom = s.nom + (s.cote ? ' (' + s.cote + ')' : ''); meta.appendChild(/^https?:/.test(s.url || '') ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', text: nom }) : el('span', { text: nom })); });
       if (x.titre && x.lieu) meta.appendChild(el('span', { text: (meta.childNodes.length ? ', ' : '') + x.lieu }));
-      var li = el('li', x.grave >= 3 ? { 'data-grave': '' } : {}, [el('div', { class: 'bs-dos-t' }, [el('span', { text: titre }), num[x.ref] ? (function () { var b = el('button', { type: 'button', text: String(num[x.ref]), title: 'Ouvrir l\'extrait ' + num[x.ref] }); b.addEventListener('click', function () { if (dossierN[num[x.ref]]) { if (vueCourante !== 'graphe') montrerVue('graphe'); ouvrirFiche(dossierN[num[x.ref]]); } }); return b; })() : null]), meta]);
+      var n = num[x.ref], ouvert = dossierOuvert === x.ref, court = x.famille === 'terrain' ? 'Terrain' : x.source ? x.source.nom + (x.autres.length ? ' et ' + x.autres.length + ' autre' + (x.autres.length > 1 ? 's' : '') : '') : '';
+      var ligne = el('button', { type: 'button', class: 'bs-dos-ligne', 'aria-expanded': String(ouvert) }, [el('span', { class: 'bs-dos-nom', text: titre }), el('span', { class: 'bs-dos-sous', text: [court, x.titre && x.lieu ? x.lieu : ''].filter(Boolean).join(', ') }), n ? el('span', { class: 'bs-dos-num', text: String(n), title: 'Cité sous le numéro ' + n }) : null]);
+      var li = el('li', x.grave >= 3 ? { 'data-grave': '' } : {}, [ligne]), detail = null;
+      var basculer = function (o) { ligne.setAttribute('aria-expanded', String(o)); li.toggleAttribute('data-ouvert', o); if (o && !detail) { detail = detailFait(x, d, meta, titre); li.appendChild(detail); } if (detail) detail.hidden = !o; };
+      ligne.addEventListener('click', function () { var o = ligne.getAttribute('aria-expanded') !== 'true'; dossierOuvert = o ? x.ref : ''; basculer(o); });
+      if (ouvert) basculer(true);
       ul.appendChild(li);
     });
     if (l.length > vus.length) { var p = el('button', { type: 'button', class: 'bs-dos-plus', text: 'Voir les ' + (l.length - vus.length) + ' autres faits' }); p.addEventListener('click', function () { dossierPlus = true; majDossier(); }); corps.appendChild(p); }
@@ -2881,14 +2942,24 @@
   }
   function ecrireArgos(texte, parN) {
     var z = $('bs-argos-texte'); if (!z) return; z.textContent = '';
-    texte.trim().split(/\n+/).forEach(function (par) {
-      var p = el('p'), reste = par, m;
+    var lignes = texte.trim().split(/\n+/).filter(Boolean).map(function (t) { return { t: t, c: '' }; });
+    if (argosDonnees && argosDonnees.dossier) {
+      /* l'essentiel d'abord, en plus grand ; ensuite un fait par ligne, qu'on balaie du regard */
+      lignes = []; texte.trim().split(/\n+/).filter(function (t) { return t && !/renseignements? de terrain (sont|est) aussi list/.test(t); }).forEach(function (par, i) {
+        var ph = (par.match(/.+?[.!?…](?:\s?\[[\d,\s]+\])*(?=\s+[A-ZÀ-ÝŒ«]|\s*$)|.+$/g) || [par]).map(function (x) { return x.trim(); }).filter(function (x) { return /[a-zà-ÿ]{2}/i.test(x); }).reduce(function (o, x) { if (o.length && o[o.length - 1].length < 25) o[o.length - 1] += ' ' + x; else o.push(x); return o; }, []);
+        if (!i) { var k = ph.length > 2 ? 1 : ph.length; lignes.push({ t: ph.slice(0, k).join(' '), c: 'bs-cle' }); ph = ph.slice(k); }
+        ph.forEach(function (x) { lignes.push({ t: x, c: 'bs-pt' }); });
+      });
+    }
+    lignes.forEach(function (li) {
+      var p = el('p', li.c ? { class: li.c } : {}), reste = li.t, m;
       while ((m = reste.match(/\[(\d{1,3}(?:,\s*\d{1,3})*)\]/))) {
         p.appendChild(document.createTextNode(reste.slice(0, m.index)));
         m[1].split(/,\s*/).forEach(function (num) { var b = el('button', { type: 'button', text: num, title: 'Voir l\'extrait ' + num }); b.addEventListener('click', function () {
           var k = parN[num]; if (!k) return;
           var x = k.donnees && k.donnees.argos;
           if (vueCourante === 'carte' && x && isFinite(parseFloat(x.lat)) && isFinite(parseFloat(x.lon))) { viserSurCarte(x); return; }
+          if (x && ouvrirFait(x.ref)) return;
           if (vueCourante !== 'graphe') montrerVue('graphe');
           ouvrirFiche(k);
         }); p.appendChild(b); });
@@ -2970,7 +3041,7 @@
               window.dispatchEvent(new CustomEvent('argos:premier', { detail: { question: question, texte: debutDit, risque: risqueDemande(), itineraires: argosDonnees.itineraires || null } }));
             }
             (donnee.t.match(/\d{1,3}(?=[\],])/g) || []).forEach(function (num) { if (parN[num]) { parN[num].donnees.cite = true; parN[num].el.setAttribute('data-cite', ''); } });
-          } else if (ev === 'fiabilite') { argosDonnees.fiabilite = donnee; }
+          } else if (ev === 'fiabilite') { argosDonnees.fiabilite = donnee; if (argosDonnees.dossier) majDossier(); /* les extraits sont connus : chaque fait cité reçoit son numéro */ }
           else if (ev === 'dossier') { argosDonnees.dossier = donnee; blocDossier(donnee, parN); }
           else if (ev === 'risque') { argosDonnees.risque = donnee; if (veutRisque(argosDonnees)) { blocRisque(donnee); if (argosDonnees.dossier) majDossier(); } }
           else if (ev === 'itineraires') { argosDonnees.itineraires = donnee; blocRoutes(donnee); }
@@ -3391,6 +3462,8 @@
   $('bs-rech-idees').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $('bs-rech-champ').value = b.textContent; $('bs-rech-form').requestSubmit(); });
   $('bs-rech-moteur').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; moteur = b.getAttribute('data-moteur'); this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); $('bs-rech-champ').focus(); });
   $('bs-mes-enq').addEventListener('click', historique);
+  /* téléphone : en lisant la réponse, les boutons flottants ne passent plus sur le texte */
+  $('bs-panneau').addEventListener('scroll', function () { toile.toggleAttribute('data-defile', this.scrollTop > 24); }, { passive: true });
   $('bs-rech-flux').addEventListener('click', function () { jeu++; toile.hidden = true; $('bs-saisie').hidden = false; });
   $('bs-retour-question').addEventListener('click', function () { oublierFil(); accueil(); });
   $('bs-retour').addEventListener('click', function () { if (carteDepuisAccueil) { carteDepuisAccueil = false; this.textContent = '← Retour à l\'arbre'; accueil(); return; } montrerVue('graphe'); });
