@@ -722,6 +722,7 @@
   .bs-dos-num { grid-column: 2; grid-row: 1; align-self: start; min-width: 22px; height: 20px; padding: 0 5px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; font-size: 11.5px; line-height: 18px; text-align: center; }
   .bs-dos-detail { padding: 0 0 14px; }
   .bs-vignette { object-fit: cover; border-radius: 6px; background: rgba(255, 255, 255, .06); animation: bs-photo .35s ease both; }
+  #bs-veille .bs-vignette { float: right; width: 84px; height: 60px; margin: 2px 0 4px 12px; }
   @keyframes bs-photo { from { opacity: 0; } }
   .bs-argos-texte .bs-pt[data-avec-photo]::after { content: ""; display: block; clear: both; }
   .bs-argos-texte .bs-pt .bs-vignette { float: right; width: 92px; height: 66px; margin: 2px 0 4px 14px; }
@@ -1365,12 +1366,44 @@
       carte.addLayer({ id: 'argos-veille-terrain', type: 'circle', source: 'argos-veille', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 12, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': coul, 'circle-stroke-width': 2 } });
     } catch (err) {}
   }
+  /* 14/12/2026 : les photos des articles sur la carte, dans la liste et dans la bulle. Jamais pour une source interne. */
+  function sourcesPhoto(liste) { return liste.filter(function (s) { return !s.interne && s.sources && s.sources[0]; }).map(function (s) { return { ref: s.ref, source: s.sources[0], date: s.date }; }); }
+  async function photosVeille(liste, apres) {
+    var l = sourcesPhoto(liste).slice(0, 96);
+    for (var k = 0; k < l.length; k += 16) { await chargerPhotos(l.slice(k, k + 16)); if (apres() === false) return; }
+  }
+  function figureBulle(d, corps, ref, source, date) {
+    var f = d.createElement('figure'); f.style.cssText = 'margin:0 0 10px;display:none'; corps.appendChild(f);
+    var poser = function () {
+      var p = photos[ref]; if (!p || !p.url || f.firstChild) return;
+      var i = imagePhoto(p, ''), c = d.createElement('figcaption'); i.loading = 'eager'; i.style.cssText = 'display:block;width:100%;height:150px;object-fit:cover;border-radius:6px'; i.addEventListener('error', function () { f.style.display = 'none'; });
+      c.textContent = 'Photo : ' + p.nom + '. ' + (archive(p.url, p.date) || 'Elle peut dater d\'avant les faits') + '.'; c.style.cssText = 'margin-top:5px;font-size:11px;line-height:1.35;opacity:.7';
+      f.appendChild(i); f.appendChild(c); f.style.display = 'block';
+    };
+    poser(); if (!f.firstChild && source) chargerPhotos([{ ref: ref, source: source, date: date }]).then(poser);
+  }
+  /* un point montre sa photo s'il a la place ; trop près d'un autre, il reste en losange et la photo vient en zoomant */
+  function placerPhotosCarte(carte) {
+    var pris = [];
+    (veille.marques || []).forEach(function (m) {
+      var b = m.getElement(), g = m._signaux || []; if (!g.length) return;
+      var p = g.map(function (x) { return x.interne ? null : photos[x.ref]; }).find(function (x) { return x && x.url; }), i = b._photo, ici = carte.project(m.getLngLat());
+      var libre = p && pris.every(function (q) { return Math.abs(q.x - ici.x) > 58 || Math.abs(q.y - ici.y) > 50; });
+      if (libre) {
+        pris.push(ici);
+        if (!i) { i = b._photo = imagePhoto(p, ''); i.loading = 'eager'; i.style.cssText = 'display:block;width:54px;height:42px;box-sizing:border-box;object-fit:cover;border-radius:7px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);border:' + b._bord; i.addEventListener('error', function () { b._photo = null; b.firstChild.style.display = 'block'; b.style.width = b.style.height = '30px'; }); b.appendChild(i); }
+      }
+      if (i) i.style.display = libre ? 'block' : 'none';
+      b.firstChild.style.display = libre && i ? 'none' : 'block'; b.style.width = libre ? '54px' : '30px'; b.style.height = libre ? '42px' : '30px';
+    });
+  }
   function ficheSignal(w, carte, s) {
     var d = w.document, mk = function (tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     [].forEach.call(d.querySelectorAll('.mapboxgl-popup'), function (p) { p.remove(); });
     var boite = mk('div'), tete = mk('div', 'popup-header'), barre = mk('div', 'popup-dot-bar'), corps = mk('div', 'popup-body');
     barre.style.background = s.nbFait ? '#B4323F' : '#1C1D21'; tete.appendChild(barre); tete.appendChild(mk('div', 'popup-actor', 'Veille du ' + dateParlee(s.date)));
     var ligne = function (k, v) { if (!v) return; var r = mk('div', 'popup-row'); r.appendChild(mk('span', 'popup-key', k)); r.appendChild(mk('span', 'popup-val', v)); corps.appendChild(r); };
+    if (!s.interne && s.sources && s.sources[0]) figureBulle(d, corps, s.ref, s.sources[0], s.date);
     ligne('Signal', s.titre); ligne('Lieu', (s.lieu || s.pays || '') + (s.approx ? ', position approximative' : '')); ligne('Source', maj(sourceLisible(s)) + (s.origine === 'presse' ? ', presse non vérifiée' : ''));
     s.liens.slice(0, 4).forEach(function (l, i) { ligne(i ? ' ' : 'Terrain', dateParlee(l.date) + ', ' + l.type + ', à ' + l.km + ' km' + (l.niveau === 'fait' ? ' : peut être le même fait, à vérifier' : '')); });
     if (s.nbFait + s.nbZone > 4) ligne(' ', 'et ' + pluriel(s.nbFait + s.nbZone - 4, 'autre fait', 'autres faits') + ' dans la zone');
@@ -1379,7 +1412,7 @@
     if (u) { var r = mk('div', 'popup-row'), a = mk('a', 'popup-val', s.fiche ? 'Lire la note' : 'Lire l\'article'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; r.appendChild(a); corps.appendChild(r); }
     corps.style.maxHeight = Math.max(120, Math.round(w.innerHeight * .42)) + 'px'; corps.style.overflowY = 'auto';
     boite.appendChild(tete); boite.appendChild(corps);
-    new w.mapboxgl.Popup({ closeButton: true, maxWidth: '340px', className: 'humint-popup', offset: 14, anchor: 'top', focusAfterOpen: false }).setLngLat([s.lon, s.lat]).setDOMContent(boite).addTo(carte);
+    new w.mapboxgl.Popup({ closeButton: true, maxWidth: '340px', className: 'humint-popup', offset: 24, anchor: 'top', focusAfterOpen: false }).setLngLat([s.lon, s.lat]).setDOMContent(boite).addTo(carte);
   }
   function choisirSignal(w, carte, s) {
     [].forEach.call($('bs-veille').querySelectorAll('li'), function (li) { if (li.getAttribute('data-ref') === s.ref) { li.setAttribute('data-choisi', ''); li.scrollIntoView({ block: 'nearest' }); } else li.removeAttribute('data-choisi'); });
@@ -1397,11 +1430,14 @@
       b.type = 'button'; b.title = g.length > 1 ? g.length + ' signaux de la veille ici' : s.titre; b.setAttribute('aria-label', 'Veille : ' + b.title);
       b.style.cssText = 'width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center';
       i.style.cssText = 'display:block;width:15px;height:15px;transform:rotate(45deg);box-shadow:0 1px 5px rgba(0,0,0,.4);' + (fort ? 'background:#B4323F;border:2px solid #fff' : zone ? 'background:#1C1D21;border:2px solid #fff' : 'background:#fff;border:2px solid #1C1D21');
-      b.appendChild(i);
+      b.appendChild(i); b._bord = fort ? '3px solid #B4323F' : zone ? '3px solid #1C1D21' : '2px solid #fff';
       /* plusieurs signaux au même endroit : chaque clic passe au suivant */
       b.addEventListener('click', function (ev) { ev.stopPropagation(); choisirSignal(w, carte, g[rang++ % g.length]); });
-      veille.marques.push(new w.mapboxgl.Marker({ element: b }).setLngLat([s.lon, s.lat]).addTo(carte));
+      var mq = new w.mapboxgl.Marker({ element: b }).setLngLat([s.lon, s.lat]).addTo(carte); mq._signaux = g; veille.marques.push(mq);
     });
+    var mesMarques = veille.marques, poser = function () { if (veille.marques !== mesMarques) { carte.off('zoomend', poser); return false; } placerPhotosCarte(carte); };
+    carte.on('zoomend', poser);
+    photosVeille(liste.filter(function (s) { return s.lat !== null; }).concat(avecPanneau ? liste.filter(function (s) { return s.lat === null; }) : []), function () { if (poser() === false) return false; poserPhotos(); });
     if (avecPanneau) {
       var bloc = $('bs-veille'); bloc.textContent = ''; bloc.hidden = false; bloc.scrollTop = 0; $('bs-vue-carte').classList.add('avec-veille');
       var fermer = el('button', { type: 'button', class: 'bv-fermer', 'aria-label': 'Fermer la veille', text: '×' });
@@ -1421,6 +1457,7 @@
           el('span', { class: 'bv-meta', text: [dateParlee(s.date), (s.lieu || '') + (!pose ? (s.lieu ? ', ' : '') + 'pas de lieu précis' : s.approx ? ', position approximative' : ''), sourceLisible(s)].filter(Boolean).join(' · ') })]);
         if (lien) { var sp = el('span', { class: 'bv-lien', text: lien }); if (s.nbFait) sp.setAttribute('data-fait', ''); c.appendChild(sp); }
         if (pose) c.addEventListener('click', function () { choisirSignal(w, carte, s); });
+        if (!s.interne && s.sources && s.sources[0]) c.setAttribute('data-photo', s.ref);
         ul.appendChild(el('li', { 'data-ref': s.ref }, [c]));
       });
       bloc.appendChild(ul);
@@ -1459,6 +1496,7 @@
     var boite = mk('div'), tete = mk('div', 'popup-header'), barre = mk('div', 'popup-dot-bar'), corps = mk('div', 'popup-body');
     barre.style.background = '#1C1D21'; tete.appendChild(barre); tete.appendChild(mk('div', 'popup-actor', maj(x.type) || 'Incident'));
     var ligne = function (k, v) { if (!v) return; var r = mk('div', 'popup-row'); r.appendChild(mk('span', 'popup-key', k)); r.appendChild(mk('span', 'popup-val', v)); corps.appendChild(r); };
+    if (x.categorie !== 'humint' && x.ref && x.source) figureBulle(d, corps, x.ref, x.source, x.date);
     ligne('Lieu', [x.lieu, x.pays].filter(Boolean).join(', ')); ligne('Date', x.date || x.periode); ligne('Statut', STATUTS_ARGOS[x.statut] || x.statut);
     if (x.categorie === 'humint') { var r = mk('div', 'popup-row'); r.appendChild(mk('span', 'popup-val', 'Source humaine protégée.')); corps.appendChild(r); }
     boite.appendChild(tete); boite.appendChild(corps);
@@ -2987,7 +3025,7 @@
     return i;
   }
   function poserPhotos() {
-    ['bs-argos-texte', 'bs-dossier'].forEach(function (id) {
+    ['bs-argos-texte', 'bs-dossier', 'bs-veille'].forEach(function (id) {
       var z = $(id), vues = {}; if (!z) return;
       z.querySelectorAll('[data-photo]').forEach(function (h) {
         var deja = h.querySelector('img.bs-vignette'); if (deja) { vues[deja.getAttribute('src')] = 1; return; }
