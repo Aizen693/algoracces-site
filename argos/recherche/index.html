@@ -1285,6 +1285,22 @@
   var REPERE_ARGOS = 'width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:#1C1D21;box-shadow:0 0 0 4px rgba(28,29,33,.35);cursor:pointer';
   /* 24/11/2026 : dans la carte d'Argos, seuls pays, période et imagerie restent ; acteur, typologie et l'assistant
      (déjà ouvert ici) sont retirés. La barre est redessinée à chaque filtre : on la surveille. */
+  /* 14/12/2026 : « Quels groupes sont actifs à Kidal ? » s'ouvrait sur tout le Mali. Une question sur un seul lieu cadre ce
+     lieu et les faits à moins de 60 km. /carte/ se recadre parfois sur le pays en finissant de charger : on revient alors
+     au lieu, sauf si l'abonné a déjà bougé la carte lui-même. */
+  function viserLieu(carte, l, pts) {
+    var b, touche = false, k = Math.cos(l.lat * Math.PI / 180), dl = 0.28;
+    b = [[l.lon - dl / k, l.lat - dl], [l.lon + dl / k, l.lat + dl]];
+    pts.forEach(function (x) {
+      var la = parseFloat(x.lat), lo = parseFloat(x.lon);
+      if (Math.hypot(la - l.lat, (lo - l.lon) * k) > 0.54) return;
+      b[0][0] = Math.min(b[0][0], lo); b[0][1] = Math.min(b[0][1], la); b[1][0] = Math.max(b[1][0], lo); b[1][1] = Math.max(b[1][1], la);
+    });
+    var aller = function () { try { carte.fitBounds(b, { padding: 60, maxZoom: 10, duration: 800 }); } catch (err) {} };
+    ['dragstart', 'wheel', 'touchstart', 'mousedown'].forEach(function (e) { carte.on(e, function () { touche = true; }); });
+    aller();
+    [1800, 3500, 6000].forEach(function (t) { setTimeout(function () { if (touche || $('bs-carte')._vise) return; var c = carte.getCenter(); if (carte.getZoom() < 7 || Math.hypot(c.lat - l.lat, (c.lng - l.lon) * k) > 1) aller(); }, t); });
+  }
   function filtresCarte(w) {
     var doc; try { doc = w.document; } catch (err) { return; }
     var barre = doc && doc.getElementById('chipbar'); if (!barre) return;
@@ -2367,7 +2383,7 @@
         if (carte) ['humint-glow', 'humint-ring', 'humint-dots'].forEach(function (id) { try { var v = cadre._seuls ? 'none' : 'visible'; if (carte.getLayer(id) && (carte.getLayoutProperty(id, 'visibility') || 'visible') !== v) carte.setLayoutProperty(id, 'visibility', v); } catch (err) {} });
       };
       if (note) {
-        note.textContent = paysQ ? paysQ + ' · ' + pts.length + ' extrait' + (pts.length > 1 ? 's' : '') + ' d\'Argos sur la carte' : (pts.length ? pts.length + ' extrait' + (pts.length > 1 ? 's' : '') + ' d\'Argos sur la carte' : 'La question ne désigne aucun pays : carte générale');
+        note.textContent = paysQ ? (lieuxQ.length === 1 ? lieuxQ[0].nom : paysQ) + ' · ' + pts.length + ' extrait' + (pts.length > 1 ? 's' : '') + ' d\'Argos sur la carte' : (pts.length ? pts.length + ' extrait' + (pts.length > 1 ? 's' : '') + ' d\'Argos sur la carte' : 'La question ne désigne aucun pays : carte générale');
         if (paysQ) {
           var bascule = el('button', { type: 'button', text: cadre._seuls ? 'Voir tout le théâtre' : 'Extraits d\'Argos seuls' });
           bascule.addEventListener('click', function () { cadre._seuls = !cadre._seuls; bascule.textContent = cadre._seuls ? 'Voir tout le théâtre' : 'Extraits d\'Argos seuls'; masquer(); });
@@ -2411,7 +2427,7 @@
           setTimeout(function () {
             cadre._posees = true;
             if (cadre._vise) centrerSurCarte();
-            else if (!pts.length && lieuxQ.length === 1 && !(argosDonnees && argosDonnees.itineraires)) { try { carte.flyTo({ center: [lieuxQ[0].lon, lieuxQ[0].lat], zoom: 8, duration: 800 }); } catch (err) {} }
+            else if (lieuxQ.length === 1 && !(d.risque && d.risque.itineraire) && !(argosDonnees && argosDonnees.itineraires)) viserLieu(carte, lieuxQ[0], pts);
             else if (pts.length || (d.risque && d.risque.itineraire) || (argosDonnees && argosDonnees.itineraires)) { try { carte.fitBounds(bornes, { padding: 80, maxZoom: 9, duration: 800 }); } catch (err) {} }
           }, 900);
         }, 500);
