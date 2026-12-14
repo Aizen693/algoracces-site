@@ -692,6 +692,44 @@
   .bs-risque-zones li::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--p); background: rgba(242, 242, 244, .45); }
   .bs-risque-zones li:first-child::after { background: #B4323F; }
   .bs-risque-zones b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  /* 14/12/2026 : le dossier de la question */
+  .bs-dossier { margin: 18px 0 0; }
+  .bs-dossier:has(+ .bs-argos-texte) { margin: 0 0 18px; }
+  .bs-dos-onglets { display: flex; gap: 18px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .bs-dos-onglets button { flex: none; min-height: 40px; margin: 0 0 -1px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+  .bs-dos-onglets button:hover, .bs-dos-onglets button[aria-selected="true"] { color: var(--on-night); }
+  .bs-dos-onglets button[aria-selected="true"] { border-bottom-color: currentColor; }
+  .bs-dossier small { margin-left: 5px; font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
+  .bs-dos-corps { padding-top: 14px; }
+  .bs-dos-per, .bs-dos-orig, .bs-dos-vide { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .bs-dos-filtres { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .bs-dos-filtres button { padding: 6px 12px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+  .bs-dos-filtres button:hover { border-color: rgba(255, 255, 255, .55); }
+  .bs-dos-filtres button[aria-pressed="true"] { background: var(--on-night); border-color: var(--on-night); color: #101114; }
+  .bs-dossier h5 { margin: 20px 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .bs-dos-faits, .bs-dos-barres { list-style: none; margin: 0; padding: 0; }
+  .bs-dos-faits li { padding: 10px 0; border-top: 1px solid var(--line); }
+  .bs-dos-t { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 14.5px; line-height: 1.4; }
+  .bs-dos-faits li:not([data-grave]) .bs-dos-t { opacity: .82; }
+  .bs-panneau .bs-rep .bs-dos-t button { flex: none; min-width: 24px; height: 22px; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; background: none; font: inherit; font-size: 11.5px; cursor: pointer; }
+  .bs-dos-meta { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+  .bs-dos-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .bs-dos-meta a:hover { color: var(--on-night); }
+  .bs-dos-plus { width: 100%; min-height: 40px; margin: 6px 0 0; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; }
+  .bs-dos-plus:hover { border-color: rgba(255, 255, 255, .55); }
+  .bs-dos-grand { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 0; font-size: 14px; line-height: 1.4; }
+  .bs-dos-grand b { flex: none; white-space: nowrap; font-size: 40px; line-height: 1; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .bs-dos-serie { display: flex; align-items: flex-end; gap: 2px; height: 84px; border-bottom: 1px solid var(--line); }
+  .bs-dos-serie i { flex: 1; min-width: 2px; background: var(--on-night); opacity: .85; }
+  .bs-dos-serie i:hover { opacity: 1; background: #B4323F; }
+  .bs-dos-axe { display: flex; justify-content: space-between; margin: 5px 0 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bs-dos-barres li { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 8px; position: relative; padding: 6px 0 8px; font-size: 14px; }
+  .bs-dos-barres li::after { content: ""; position: absolute; left: 0; bottom: 2px; height: 2px; width: var(--p); background: rgba(242, 242, 244, .5); }
+  .bs-dos-barres button::before, .bs-dos-barres button::after { content: none; }
+  .bs-dos-barres b { grid-column: 3; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .bs-panneau .bs-rep .bs-dos-barres button { justify-self: start; min-height: 0; margin: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .3); text-underline-offset: 3px; cursor: pointer; }
+  .bs-panneau .bs-rep .bs-dos-barres button:hover { text-decoration-color: currentColor; }
+  .bs-dossier .bs-risque { margin: 0 0 10px; }
   .bs-suites { margin: 18px 0 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   .bs-suites p { margin: 0 0 2px; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   .bs-points { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -934,12 +972,13 @@
     deplie[cle] = !deplie[cle]; suivre = true; ranger(); fermerFiche();
     return true;
   }
+  function libelleDetails() { return argosDonnees && argosDonnees.dossier && argosDonnees.dossier.intention !== 'risque' ? 'Fiabilité de la réponse' : 'Détails : pourquoi ce niveau, fiabilité, scénarios'; }
   function epurer() {
     epure = true; deplie = {}; suivre = true; ranger();
     var p = $('bs-panneau'); p.setAttribute('data-epure', '');
     if (!p.querySelector('.bs-details-btn')) {
-      var b = el('button', { type: 'button', class: 'bs-details-btn', text: 'Détails : pourquoi ce niveau, fiabilité, scénarios' });
-      b.addEventListener('click', function () { var o = p.toggleAttribute('data-details'); b.textContent = o ? 'Masquer les détails' : 'Détails : pourquoi ce niveau, fiabilité, scénarios'; });
+      var b = el('button', { type: 'button', class: 'bs-details-btn', text: libelleDetails() });
+      b.addEventListener('click', function () { var o = p.toggleAttribute('data-details'); b.textContent = o ? 'Masquer les détails' : libelleDetails(); });
       var apres = p.querySelector('.bs-fiab') || $('bs-argos-texte'); if (apres && apres.parentNode) apres.parentNode.insertBefore(b, apres.nextSibling);
     }
   }
@@ -2530,7 +2569,7 @@
     var trie = function (o) { return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.n - a.n; }); };
     var out = [];
     /* pays entier : les localités évaluées par le risque, la plus exposée d'abord */
-    ((d.risque && d.risque.parZone) || []).forEach(function (z) { if (out.length < 3 && deja.indexOf(sansAccent(z.nom)) < 0) out.push({ nom: z.nom, detail: Math.round(z.pourcentage) + ' %', question: 'Que se passe-t-il autour de ' + z.nom + ' ces 30 derniers jours ?' }); });
+    ((d.risque && d.risque.parZone) || []).forEach(function (z) { if (out.length < 3 && deja.indexOf(sansAccent(z.nom)) < 0) out.push({ nom: z.nom, detail: risqueDemande() ? Math.round(z.pourcentage) + ' %' : '', question: 'Que se passe-t-il autour de ' + z.nom + ' ces 30 derniers jours ?' }); });
     trie(lieux).forEach(function (l) { if (out.length < 3 && !out.some(function (o) { return sansAccent(o.nom) === sansAccent(l.nom); })) out.push({ nom: l.nom, detail: l.f + ' extrait' + (l.f > 1 ? 's' : ''), question: 'Que se passe-t-il autour de ' + l.nom + ' ces 30 derniers jours ?' }); });
     var zone = (d.risque && (d.risque.pays || (d.risque.lieux && d.risque.lieux[0] && d.risque.lieux[0].nom))) || (out[0] && out[0].nom) || '';
     var a0 = trie(acteurs).filter(function (a) { return a.f >= 2; })[0];
@@ -2542,11 +2581,11 @@
     var pan = $('bs-panneau'), anc = pan.querySelector('.bs-suites'); if (anc) anc.remove();
     var pts = pointsDe(d); if (!pts.length) return;
     var b = el('div', { class: 'bs-suites' }, [el('p', { text: 'À approfondir' }), el('div', { class: 'bs-points' }, pts.map(function (x) {
-      var bt = el('button', { type: 'button', title: x.question }, [el('b', { text: x.nom }), el('small', { text: x.detail })]);
+      var bt = el('button', { type: 'button', title: x.question }, [el('b', { text: x.nom }), x.detail ? el('small', { text: x.detail }) : null]);
       bt.addEventListener('click', function () { pointSuivant = x.nom; soumettre(x.question); });
       return bt;
     }))]);
-    var apres = pan.querySelector('.bs-fiab') || $('bs-argos-texte'); if (apres) apres.parentNode.insertBefore(b, apres.nextSibling); else pan.appendChild(b);
+    var apres = (d.dossier && d.dossier.intention !== 'risque' && $('bs-dossier')) || pan.querySelector('.bs-fiab') || $('bs-argos-texte'); if (apres) apres.parentNode.insertBefore(b, apres.nextSibling); else pan.appendChild(b);
   }
   function blocFil() {
     var pan = $('bs-panneau'), anc = pan.querySelector('.bs-fil'); if (anc) anc.remove();
@@ -2607,7 +2646,7 @@
       var neufs = d.extraits.filter(function (x) { return !vus[cleExtrait(x)]; }).length;
       var quand = new Date(r.data[0].cree_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
       var morceaux = [];
-      if (avant.risque && d.risque && isFinite(avant.risque.pourcentage) && isFinite(d.risque.pourcentage)) {
+      if ((!d.dossier || d.dossier.intention === 'risque') && avant.risque && d.risque && isFinite(avant.risque.pourcentage) && isFinite(d.risque.pourcentage)) {
         var a = Math.round(avant.risque.pourcentage), n = Math.round(d.risque.pourcentage), e = n - a;
         morceaux.push(e === 0 ? 'risque stable à <b>' + n + ' %</b>' : 'risque ' + (e > 0 ? 'en hausse' : 'en baisse') + ', <b>' + a + ' % → ' + n + ' %</b>');
       }
@@ -2642,7 +2681,7 @@
       el('div', { class: 'bs-routes', id: 'bs-routes', hidden: '' }),
       el('div', { class: 'bs-risque', id: 'bs-risque', hidden: '' }),
       el('div', { class: 'bs-scen', id: 'bs-scen', hidden: '' }),
-      el('div', { class: 'bs-argos-texte', id: 'bs-argos-texte' }), el('p', { class: 'bs-pan-etape', id: 'bs-pan-etape', text: 'Recherche dans le corpus' })]));
+      el('div', { class: 'bs-argos-texte', id: 'bs-argos-texte' }), el('div', { class: 'bs-dossier', id: 'bs-dossier', hidden: '' }), el('p', { class: 'bs-pan-etape', id: 'bs-pan-etape', text: 'Recherche dans le corpus' })]));
     p.appendChild(el('p', { class: 'bs-pan-ia', text: 'Rédigé par une IA (gpt-oss, exécuté par Groq) à partir des seules sources publiques du corpus d\'Algor Acces, vérifié phrase par phrase. Des erreurs restent possibles : ouvrez les extraits cités. Fiches des agents non validées par un analyste.' }));
   }
   /* 23/11/2026 : niveau de risque en tête de la réponse. Le pourcentage et ses raisons sont calculés par le serveur
@@ -2750,6 +2789,89 @@
     if (!sc) { z.hidden = true; return; }
     z.hidden = false; z.appendChild(noeudScenarios(sc));
   }
+  /* 14/12/2026 (Gaspar : « des statistiques que quand la question est orientée pour ça, un outil où je peux tout avoir
+     avec mes sources ») : le dossier rassemble TOUS les faits de la zone et de la période, calculés par le serveur
+     (dossier.ts), sans modèle. La question choisit l'onglet ouvert ; les autres restent à un clic. */
+  var dossierN = {}, dossierOnglet = '', dossierTheme = '', dossierPlus = false;
+  function risqueDemande() { var d = argosDonnees; return d && d.risque && (!d.dossier || d.dossier.intention === 'risque') ? d.risque : null; }
+  function dateJour(iso) { var t = new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return maj(t); }
+  var FAMILLES = { terrain: ['de terrain', 'de terrain'], carte: ['de la carte', 'de la carte'], presse: ['de presse', 'de presse'], radio: ['de radio', 'de radio'], note: ['note d\'analyse', 'notes d\'analyse'] };
+  function blocDossier(d, parN) {
+    dossierN = parN; dossierTheme = ''; dossierPlus = false;
+    dossierOnglet = { chiffres: 'chiffres', risque: 'risque', acteurs: 'acteurs' }[d.intention] || 'faits';
+    var z = $('bs-dossier'), tx = $('bs-argos-texte'); if (!z) return;
+    /* question de risque : le niveau d'abord ; sinon la réponse écrite d'abord, le dossier dessous */
+    if (d.intention === 'risque') tx.parentNode.insertBefore(z, tx);
+    z.hidden = false; majDossier();
+  }
+  function majDossier() {
+    var d = argosDonnees.dossier, z = $('bs-dossier'), rq = $('bs-risque'), sc = $('bs-scen'); if (!d || !z) return;
+    var c = d.chiffres, onglets = [['faits', 'Faits', d.total]];
+    if (c.incidents || d.intention === 'chiffres') onglets.push(['chiffres', 'Chiffres', '']);
+    if (c.acteurs.length) onglets.push(['acteurs', 'Acteurs', c.acteurs.length]);
+    if (argosDonnees.risque) onglets.push(['risque', 'Risque', '']);
+    var actif = onglets.some(function (o) { return o[0] === dossierOnglet; }) ? dossierOnglet : 'faits';
+    /* les blocs du risque sont gardés tels quels, rangés dans leur onglet */
+    var garde = document.createDocumentFragment(); if (rq) garde.appendChild(rq); if (sc) garde.appendChild(sc);
+    z.textContent = '';
+    z.appendChild(el('div', { class: 'bs-dos-onglets', role: 'tablist', 'aria-label': 'Contenu du dossier' }, onglets.map(function (o) {
+      var b = el('button', { type: 'button', role: 'tab', 'aria-selected': String(o[0] === actif) }, [document.createTextNode(o[1]), o[2] !== '' ? el('small', { text: String(o[2]) }) : null]);
+      b.addEventListener('click', function () { dossierOnglet = o[0]; majDossier(); var n = z.querySelector('[aria-selected="true"]'); if (n) n.focus({ preventScroll: true }); });
+      return b;
+    })));
+    var corps = el('div', { class: 'bs-dos-corps', role: 'tabpanel' }); z.appendChild(corps);
+    if (actif !== 'risque') corps.appendChild(el('p', { class: 'bs-dos-per', text: [d.zone || 'Toutes zones', d.periode].join(', ') + (d.filtre ? ', ' + d.filtre : '') + (d.sujet ? ', sujet : ' + d.sujet : '') + (d.elargi ? '. Peu de faits récents : période élargie.' : '.') }));
+    if (actif === 'faits') dosFaits(corps, d); else if (actif === 'chiffres') dosChiffres(corps, d); else if (actif === 'acteurs') dosActeurs(corps, d);
+    var coin2 = actif === 'risque' ? corps : el('div', { hidden: '' }); coin2.appendChild(garde); if (actif !== 'risque') z.appendChild(coin2);
+  }
+  function dosFaits(corps, d) {
+    if (!d.total) { corps.appendChild(el('p', { class: 'bs-dos-vide', text: 'Aucun fait dans la base sur cette période. Cela ne veut pas dire qu\'il ne s\'est rien passé.' })); return; }
+    corps.appendChild(el('p', { class: 'bs-dos-orig', text: Object.keys(FAMILLES).filter(function (k) { return d.parFamille[k]; }).map(function (k) { return d.parFamille[k] + ' ' + FAMILLES[k][d.parFamille[k] > 1 ? 1 : 0]; }).join(', ') }));
+    if (d.themes.length > 1) corps.appendChild(el('div', { class: 'bs-dos-filtres' }, [['', 'Tout', d.total]].concat(d.themes.map(function (t) { return [t[0], t[0], t[1]]; })).map(function (t) {
+      var b = el('button', { type: 'button', 'aria-pressed': String(dossierTheme === t[0]) }, [document.createTextNode(t[1]), el('small', { text: String(t[2]) })]);
+      b.addEventListener('click', function () { dossierTheme = t[0]; dossierPlus = false; majDossier(); }); return b;
+    })));
+    var l = d.faits.filter(function (x) { return !dossierTheme || x.theme === dossierTheme; }), vus = dossierPlus ? l : l.slice(0, 12), jour = '', ul = null;
+    var num = {}; argosDonnees.extraits.forEach(function (x) { num[x.ref] = x.n; });
+    vus.forEach(function (x) {
+      if (x.date !== jour) { jour = x.date; corps.appendChild(el('h5', { text: dateJour(jour) })); ul = el('ul', { class: 'bs-dos-faits' }); corps.appendChild(ul); }
+      var titre = x.titre || [x.nature, x.lieu || d.zone].filter(Boolean).join(', ');
+      var meta = el('p', { class: 'bs-dos-meta' });
+      if (x.famille === 'terrain') meta.appendChild(el('span', { text: 'Terrain, ' + (x.statut === 'corrobore' ? 'recoupé' : 'non recoupé') }));
+      else [x.source].concat(x.autres).filter(Boolean).forEach(function (s, i) { if (i) meta.appendChild(document.createTextNode(', ')); var nom = s.nom + (s.cote ? ' (' + s.cote + ')' : ''); meta.appendChild(/^https?:/.test(s.url || '') ? el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', text: nom }) : el('span', { text: nom })); });
+      if (x.titre && x.lieu) meta.appendChild(el('span', { text: (meta.childNodes.length ? ', ' : '') + x.lieu }));
+      var li = el('li', x.grave >= 3 ? { 'data-grave': '' } : {}, [el('div', { class: 'bs-dos-t' }, [el('span', { text: titre }), num[x.ref] ? (function () { var b = el('button', { type: 'button', text: String(num[x.ref]), title: 'Ouvrir l\'extrait ' + num[x.ref] }); b.addEventListener('click', function () { if (dossierN[num[x.ref]]) { if (vueCourante !== 'graphe') montrerVue('graphe'); ouvrirFiche(dossierN[num[x.ref]]); } }); return b; })() : null]), meta]);
+      ul.appendChild(li);
+    });
+    if (l.length > vus.length) { var p = el('button', { type: 'button', class: 'bs-dos-plus', text: 'Voir les ' + (l.length - vus.length) + ' autres faits' }); p.addEventListener('click', function () { dossierPlus = true; majDossier(); }); corps.appendChild(p); }
+    if (d.total > d.faits.length && dossierPlus) corps.appendChild(el('p', { class: 'bs-dos-per', text: 'Les ' + d.faits.length + ' faits les plus récents sont affichés sur ' + d.total + '. Précisez la période ou le lieu pour voir les autres.' }));
+  }
+  function dosListe(titre, liste, demander) {
+    var max = Math.max.apply(null, liste.map(function (x) { return x[1]; }));
+    return el('div', {}, [el('h5', { text: titre }), el('ul', { class: 'bs-dos-barres' }, liste.map(function (x) {
+      var nom = demander ? el('button', { type: 'button', text: x[0], title: demander(x[0]) }) : el('span', { text: x[0] });
+      if (demander) nom.addEventListener('click', function () { pointSuivant = x[0]; soumettre(demander(x[0])); });
+      var li = el('li', {}, [nom, x[2] ? el('small', { text: x[2] }) : null, el('b', { text: String(x[1]) })]); li.style.setProperty('--p', Math.round(x[1] / max * 100) + '%'); return li;
+    }))]);
+  }
+  function dosChiffres(corps, d) {
+    var c = d.chiffres, e = c.avant === null ? null : c.incidents - c.avant;
+    corps.appendChild(el('p', { class: 'bs-dos-grand' }, [el('b', { text: String(c.incidents) }), el('span', { text: (c.incidents > 1 ? 'incidents recensés' : 'incident recensé') + (e === null ? '' : e === 0 ? ', autant que sur la période précédente' : ', ' + Math.abs(e) + ' de ' + (e > 0 ? 'plus' : 'moins') + ' que sur la période précédente') })]));
+    if (!c.incidents) return;
+    var max = Math.max.apply(null, c.serie.map(function (s) { return s.n; })), g = el('div', { class: 'bs-dos-serie', role: 'img', 'aria-label': 'Incidents par ' + c.pas + ', ' + max + ' au plus' }, c.serie.map(function (s) {
+      var i = el('i', { title: (c.pas === 'mois' ? new Date(s.d + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : (c.pas === 'semaine' ? 'Semaine du ' : '') + dateCourte(s.d)) + ' : ' + s.n }); i.style.height = s.n ? Math.max(4, Math.round(s.n / max * 100)) + '%' : '1px'; return i; }));
+    corps.appendChild(el('h5', { text: 'Incidents par ' + c.pas })); corps.appendChild(g);
+    corps.appendChild(el('div', { class: 'bs-dos-axe' }, [el('span', { text: dateCourte(c.serie[0].d) }), el('span', { text: max + ' au plus haut' }), el('span', { text: dateCourte(c.serie[c.serie.length - 1].d) })]));
+    if (d.dernierTerrain && new Date(d.au) - new Date(d.dernierTerrain) > 3 * 864e5) corps.appendChild(el('p', { class: 'bs-dos-per', text: 'Le terrain s\'arrête au ' + dateCourte(d.dernierTerrain) + ' : les derniers jours sont sous-comptés.' }));
+    corps.appendChild(dosListe('Par nature', c.natures));
+    if (c.lieux.length) corps.appendChild(dosListe('Par lieu', c.lieux, function (n) { return 'Que s\'est-il passé à ' + n + ' ?'; }));
+    corps.appendChild(el('p', { class: 'bs-dos-per', text: 'Compté sur les faits de terrain et les points de la carte. Les articles de presse n\'y entrent pas.' }));
+  }
+  function dosActeurs(corps, d) {
+    var c = d.chiffres;
+    corps.appendChild(dosListe('Incidents où ils sont cités', c.acteurs.map(function (a) { return [a[0], a[1], c.recents[a[0]] ? 'dernier le ' + dateCourte(c.recents[a[0]]) : '']; }), function (n) { return 'Que fait ' + n + (d.zone ? ' (' + d.zone + ')' : '') + ' ?'; }));
+    corps.appendChild(el('p', { class: 'bs-dos-per', text: 'Cité ne veut pas dire auteur : l\'acteur peut être la cible.' }));
+  }
   function ecrireArgos(texte, parN) {
     var z = $('bs-argos-texte'); if (!z) return; z.textContent = '';
     texte.trim().split(/\n+/).forEach(function (par) {
@@ -2838,11 +2960,12 @@
               premierDit = true;
               /* 14/12/2026 : le paragraphe est souvent encore en cours : on ne lit que ses phrases finies */
               var debutDit = texte.trim().split(/\n+/)[0]; debutDit = (debutDit.match(/^[\s\S]*[.!?…](?:\s*\[[\d,\s]+\])*(?=\s|$)/) || [debutDit])[0];
-              window.dispatchEvent(new CustomEvent('argos:premier', { detail: { question: question, texte: debutDit, risque: argosDonnees.risque || null, itineraires: argosDonnees.itineraires || null } }));
+              window.dispatchEvent(new CustomEvent('argos:premier', { detail: { question: question, texte: debutDit, risque: risqueDemande(), itineraires: argosDonnees.itineraires || null } }));
             }
             (donnee.t.match(/\d{1,3}(?=[\],])/g) || []).forEach(function (num) { if (parN[num]) { parN[num].donnees.cite = true; parN[num].el.setAttribute('data-cite', ''); } });
           } else if (ev === 'fiabilite') { argosDonnees.fiabilite = donnee; }
-          else if (ev === 'risque') { argosDonnees.risque = donnee; blocRisque(donnee); }
+          else if (ev === 'dossier') { argosDonnees.dossier = donnee; blocDossier(donnee, parN); }
+          else if (ev === 'risque') { argosDonnees.risque = donnee; blocRisque(donnee); if (argosDonnees.dossier) majDossier(); }
           else if (ev === 'itineraires') { argosDonnees.itineraires = donnee; blocRoutes(donnee); }
           else if (ev === 'fin') fin = donnee;
           else if (ev === 'erreur') texte += (texte ? '\n' : '') + 'Incident : ' + donnee.message;
@@ -2873,7 +2996,7 @@
       else if (rejeu) bandeauEnquete(rejeu); else if (fin && fin.issue === 'repondu') comparerDepuis(question, argosDonnees).then(function () { enregistrerEnquete(question, brut, promesseAgents); });
       terminer((dansFil ? 'Étape ' + (etapeFil + 1) + ' du fil, rouverte telle quelle. ' : rejeu ? 'Enquête du ' + new Date(rejeu.cree_le).toLocaleDateString('fr-FR') + ', rouverte telle qu\'enregistrée. ' : '') + 'Argos : ' + (nbH + nbS) + ' extraits retrouvés (' + nbH + ' de terrain, ' + nbS + ' sources et veille), ' + cites + ' cités. ' + (fin ? maj(ISSUES[fin.issue] || fin.issue) + '.' : 'Flux interrompu.') + (fin && fin.rejets ? ' ' + fin.rejets + ' phrase' + (fin.rejets > 1 ? 's' : '') + ' écartée' + (fin.rejets > 1 ? 's' : '') + ' par le vérificateur.' : '') + (fin && fin.quota_restant !== null && fin.quota_restant !== undefined ? ' Questions restantes aujourd\'hui : ' + fin.quota_restant + '.' : ''));
       /* 09/12/2026 : fin de la recherche, pour le mode Argos actif (shared/argos-jarvis.js) qui lit le point de situation */
-      if (monJeu === jeu) window.dispatchEvent(new CustomEvent('argos:fin', { detail: { question: question, texte: texte, issue: fin ? fin.issue : 'interrompu', risque: argosDonnees.risque || null, itineraires: argosDonnees.itineraires || null, nbH: nbH, nbS: nbS, cites: cites, rejeu: !!rejeu } }));
+      if (monJeu === jeu) window.dispatchEvent(new CustomEvent('argos:fin', { detail: { question: question, texte: texte, issue: fin ? fin.issue : 'interrompu', risque: risqueDemande(), itineraires: argosDonnees.itineraires || null, nbH: nbH, nbS: nbS, cites: cites, rejeu: !!rejeu } }));
     } catch (e) { arret('Argos est injoignable depuis cette machine (' + e.message + ').'); }
   }
   function poser(posee) {
