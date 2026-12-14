@@ -152,9 +152,9 @@
   var bEcrire = el('button', '', FLECHE); bEcrire.type = 'submit'; bEcrire.setAttribute('aria-label', 'Envoyer');
   /* 09/12/2026 : bouton micro visible dans le champ (Gaspar : « y a pas la commande vocale ») */
   var bMicro = el('button', 'aj-micro', MICRO + '<span>Parler</span>'); bMicro.type = 'button'; bMicro.setAttribute('aria-label', 'Parler à Argos');
-  bMicro.title = 'Parler à Argos (ou Espace). Voix transcrite et lue par Mistral (UE), rien n\'est conservé. Compte abonné requis.';
+  bMicro.title = 'Parler à Argos (ou Espace). Dictée transcrite par Groq (États-Unis), sans conservation demandée ; lecture par la voix de votre appareil. Compte abonné requis.';
   fEcrire.appendChild(iEcrire); fEcrire.appendChild(bMicro); fEcrire.appendChild(bEcrire);
-  var lAide = el('p', 'aj-aide', '<b>Parler</b>, l\'œil ou <kbd>Espace</kbd> pour dicter, <kbd>Entrée</kbd> pour envoyer une question écrite. La voix demande un compte abonné connecté. Voix transcrite et lue par Mistral (UE), rien n\'est conservé.');
+  var lAide = el('p', 'aj-aide', '<b>Parler</b>, l\'œil ou <kbd>Espace</kbd> pour dicter, <kbd>Entrée</kbd> pour envoyer une question écrite. La voix demande un compte abonné connecté. Dictée transcrite par Groq (États-Unis), sans conservation demandée ; lecture par la voix de votre appareil.');
   var idees = el('div', 'aj-idees');
   [].forEach.call(document.querySelectorAll('#bs-rech-idees button'), function (b) {
     var x = el('button'); x.type = 'button'; x.textContent = b.textContent;
@@ -201,7 +201,7 @@
     e.preventDefault();
     var q = dChamp.value.trim(); if (q.length < 3) { dChamp.focus(); return; }
     if (S.mode === 'ecoute') { S.envoyer = false; S.mode = 'arret'; finEcoute(false); }
-    S.conversation = false; S.actif = true; preparerAudio(); dChamp.blur(); lancer(q);
+    arreterSon(); S.conversation = false; S.actif = true; preparerAudio(); dChamp.blur(); dChamp.value = ''; lancer(q);
   });
   dEnvoyer.addEventListener('click', function (e) { e.preventDefault(); if (dForm.requestSubmit) dForm.requestSubmit(); else dForm.dispatchEvent(new Event('submit', { cancelable: true })); });
   [petit, dTxt, dForm, dMicro, dVoix, dFermer, dEnvoyer].forEach(function (n) { dock.appendChild(n); });
@@ -214,8 +214,8 @@
   function suivreVue() {
     var surCarte = document.body.classList.contains('vue-carte'), ici = surCarte ? document.body : (rech || document.body);
     dock.classList.toggle('aj-flotte', surCarte);
-    if (dock.parentNode !== ici) ici.appendChild(dock);
-    if (surCarte && dock.hidden) { mode(S.mode === 'analyse' ? 'analyse' : 'repos', 'Argos', ''); dock.hidden = false; }
+    if (dock.parentNode !== ici) { var tenu = document.activeElement === dChamp; ici.appendChild(dock); if (tenu) dChamp.focus({ preventScroll: true }); }
+    if (surCarte && dock.hidden) { if (S.mode !== 'ecoute' && S.mode !== 'parole') mode(S.mode === 'analyse' ? 'analyse' : 'repos', 'Argos', ''); dock.hidden = false; }
   }
   new MutationObserver(suivreVue).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
@@ -284,20 +284,37 @@
     for (var k = 0; k < t.length; k++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t[k])) return t[k];
     return '';
   }
-  async function ecouter() {
+  /* 14/12/2026 : après une réponse, la barre est vide, prête et active : on précise sa question sans rien effacer
+     ni cliquer. Sur téléphone, pas de curseur d'office (le clavier cacherait la réponse). */
+  function pretPourSuite() {
+    mode('repos', 'Argos', ''); dChamp.value = ''; dChamp.placeholder = 'Précisez votre question';
+    if (scene.hidden) dock.hidden = false;
+    var a = document.activeElement, occupe = a && a !== dChamp && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && a !== champ && a !== iEcrire;
+    if (scene.hidden && !occupe && window.matchMedia('(hover: hover) and (pointer: fine)').matches) dChamp.focus({ preventScroll: true });
+  }
+  /* passer de la voix au clavier en pleine écoute ou pendant la lecture */
+  function passerAuClavier() {
+    arreterSon(); S.conversation = false;
+    if (S.enreg && S.enreg.state !== 'inactive') { S.envoyer = false; S.mode = 'arret'; finEcoute(false); } else couperMicro();
+    mode('repos', 'Argos', ''); dChamp.value = ''; dChamp.placeholder = 'Précisez votre question'; dChamp.focus({ preventScroll: true });
+  }
+  /* suite = true : réécoute après une réponse ; on laisse 30 s pour lire avant de refermer le micro */
+  async function ecouter(suite) {
+    suite = suite === true || (scene.hidden && !dock.hidden);
     if (!vocalPossible()) { mode('repos', 'Micro indisponible sur ce navigateur', 'Écrivez votre question.'); iEcrire.focus(); return; }
     arreterSon();
     /* 09/12/2026 : Safari n'accorde le micro que dans le geste de l'utilisateur. On le demande donc AVANT toute
        attente réseau, et la session est vérifiée en parallèle. */
     var promesseMicro = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     S.conversation = true;
-    mode('ecoute', 'À l\'écoute', '');
+    mode('ecoute', 'À l\'écoute', suite ? 'Précisez votre question, à la voix ou au clavier.' : '');
     try {
       var res = await Promise.all([promesseMicro, jeton()]);
       S.flux = res[0];
       if (!res[1]) { couperMicro(); S.conversation = false; mode('repos', 'Connexion requise', 'Connectez-vous avec votre compte abonné pour parler à Argos.'); demanderConnexion(); return; }
     } catch (e) {
       S.conversation = false;
+      if (suite) { pretPourSuite(); return; }
       mode('repos', e && e.name === 'NotAllowedError' ? 'Micro refusé' : 'Aucun micro', e && e.name === 'NotAllowedError' ? 'Autorisez le micro pour ce site, ou écrivez votre question.' : 'Écrivez votre question.');
       if (!scene.hidden) iEcrire.focus();
       return;
@@ -309,7 +326,7 @@
     S.enreg.onstop = function () {
       var envoyer = S.envoyer, mime = (S.enreg && S.enreg.mimeType) || type || 'audio/webm';
       couperMicro();
-      if (!envoyer) { if (S.mode === 'ecoute') { S.conversation = false; mode('repos', 'En veille', 'Appuyez sur Espace ou touchez l\'œil pour parler.'); } return; }
+      if (!envoyer) { if (S.mode === 'ecoute') { S.conversation = false; if (suite) pretPourSuite(); else mode('repos', 'En veille', 'Appuyez sur Espace ou touchez l\'œil pour parler.'); } return; }
       transcrire(new Blob(morceaux, { type: mime }), mime);
     };
     S.envoyer = false; S.enreg.start(250);
@@ -325,16 +342,16 @@
         var plat = true; for (var q = 0; q < buf.length; q += 8) if (buf[q] !== 0) { plat = false; break; }
         if (plat) { if (++muet === 15) textes('À l\'écoute', 'Parlez, puis touchez Envoyer.'); } else muet = 0;
       }
-      if (muet >= 15) { if (maint - debut > 12000) finEcoute(true); return; }
+      if (muet >= 15) { if (maint - debut > (suite ? 30000 : 12000)) finEcoute(!suite); return; }
       if (buf) {
         S.anMic.getFloatTimeDomainData(buf);
         var som = 0; for (var k = 0; k < buf.length; k++) som += buf[k] * buf[k];
         var rms = Math.sqrt(som / buf.length), seuil = Math.max(0.015, fond * 3);
         if (rms > seuil) { parle = true; dernier = maint; } else fond = fond * 0.9 + rms * 0.1;
         if (parle && maint - dernier > 1500) return finEcoute(true);
-        if (!parle && maint - debut > 8000) return finEcoute(false);
+        if (!parle && maint - debut > (suite ? 30000 : 8000)) return finEcoute(false);
       }
-      if (maint - debut > 45000) finEcoute(true);
+      if (maint - debut > (suite ? 75000 : 45000)) finEcoute(true);
     }, 100);
   }
   function finEcoute(envoyer) {
@@ -446,7 +463,7 @@
     var d = ev.detail || {};
     if (S.dejaDit) { S.dejaDit = false; finHud(d); S.attente = false; S.dicte = false; return; }
     finHud(d);
-    if (!S.attente || !S.actif) return;
+    if (!S.attente || !S.actif) { S.attente = false; if (S.mode === 'repos' && scene.hidden && !d.erreur) pretPourSuite(); return; }
     S.attente = false;
     var s = pointDeSituation(d);
     var dicte = S.dicte; S.dicte = false;
@@ -456,19 +473,22 @@
       if (S.voixOn && dicte && s) parler(s);
       return;
     }
-    if (!dicte && !d.erreur) { mode('repos', 'Argos', ''); dChamp.value = d.question || ''; return; }
-    if (S.voixOn && dicte && s) parler(s); else { mode('repos', 'Réponse prête', s); if (S.conversation) setTimeout(function () { if (S.mode === 'repos' && S.actif) ecouter(); }, 450); }
+    if (!dicte && !d.erreur) { pretPourSuite(); return; }
+    /* en cas d'incident, la question reste dans la barre : Entrée suffit pour réessayer */
+    if (d.erreur) { S.conversation = false; pretPourSuite(); dChamp.value = d.question || ''; return; }
+    if (S.voixOn && dicte && s) parler(s); else reprendre();
   });
 
   /* 14/12/2026 : lecture par la voix française de l'appareil (shared/voix-navigateur.js), gratuite */
+  function reprendre() { pretPourSuite(); if (S.conversation && S.actif) ecouter(true); }
   function parler(texte) {
     mode('parole', 'Argos répond', '');
     S.sous = texte; S.part = 0;
-    if (!window.ArgosVoix) { mode('repos', 'Lecture indisponible', texte); return; }
+    if (!window.ArgosVoix) { reprendre(); return; }
     window.ArgosVoix.lire(texte, {
       progres: function (x) { S.part = x; },
-      fin: function () { if (S.mode === 'parole') { textes('Argos a répondu', texte); if (S.conversation) ecouter(); else mode('repos', 'En veille', texte); } },
-      erreur: function () { if (S.mode === 'parole') mode('repos', 'Lecture indisponible', texte); }
+      fin: function () { if (S.mode === 'parole') { reprendre(); } },
+      erreur: function () { if (S.mode === 'parole') reprendre(); }
     });
   }
   /* sous-titres : les mots apparaissent au rythme de la lecture */
@@ -520,7 +540,7 @@
   }
   function basculerMicro() {
     if (S.mode === 'ecoute') { finEcoute(true); return; }
-    if (S.mode === 'parole') { arreterSon(); textes('Argos a répondu', S.sous); ecouter(); return; }
+    if (S.mode === 'parole') { arreterSon(); textes('Argos a répondu', S.sous); ecouter(true); return; }
     if (S.mode === 'transcription') { arreterSon(); mode('repos', 'En veille', ''); return; }
     if (S.mode === 'analyse') return;
     preparerAudio(); ecouter();
@@ -535,12 +555,13 @@
   grand.addEventListener('click', basculerMicro);
   bMicro.addEventListener('click', basculerMicro);
   petit.addEventListener('click', basculerMicro);
+  dTxt.addEventListener('click', function () { if (S.mode === 'ecoute' || S.mode === 'parole') passerAuClavier(); });
   dMicro.addEventListener('click', basculerMicro);
   dFermer.addEventListener('click', desactiver);
   dVoix.addEventListener('click', function () {
     S.voixOn = !S.voixOn; try { localStorage.setItem('argos-voix', S.voixOn ? 'oui' : 'non'); } catch (e) {}
     majVoix();
-    if (!S.voixOn && S.mode === 'parole') { arreterSon(); mode('repos', 'Voix coupée', S.sous); }
+    if (!S.voixOn && S.mode === 'parole') { arreterSon(); pretPourSuite(); }
   });
   fEcrire.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -558,6 +579,13 @@
     if (e.key === 'Escape' && (S.actif || !scene.hidden)) { e.preventDefault(); if (!scene.hidden) replierScene(); else desactiver(); return; }
     /* à l'accueil, taper une lettre n'importe où l'écrit dans le champ */
     if (!saisie && !scene.hidden && scene.classList.contains('aj-accueil') && e.key.length === 1 && e.key !== ' ' && !e.metaKey && !e.ctrlKey && !e.altKey) { iEcrire.focus({ preventScroll: true }); return; }
+    /* sur la réponse aussi : une lettre tapée n'importe où va dans la barre, même si Argos écoute ou parle */
+    if (!saisie && scene.hidden && !dock.hidden && e.key.length === 1 && /[\wÀ-ÿ]/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && !(cible && cible.closest && cible.closest('button, a, [role="button"], select'))) {
+      if (S.mode === 'ecoute' || S.mode === 'parole') { passerAuClavier(); return; }
+      if (S.mode === 'repos') { dChamp.focus({ preventScroll: true }); return; }
+    }
+    /* barre vide : Espace ouvre le micro, comme avant */
+    if (cible === dChamp && !dChamp.value && e.key === ' ' && !e.repeat) { e.preventDefault(); S.actif = true; basculerMicro(); return; }
     if ((e.code === 'Space' || e.key === ' ') && !saisie && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
       if (cible && cible.closest && cible.closest('button, a, [role="button"]') && cible !== document.body) return;
       e.preventDefault();
@@ -601,7 +629,7 @@
   new MutationObserver(function () {
     if (toile.hasAttribute('data-cours') && toile.classList.contains('bs-argos') && !H.debut) debutHud();
     if (toile.hasAttribute('data-accueil') && (scene.hidden || !scene.classList.contains('aj-accueil'))) montrerAccueil();
-    if (!toile.hasAttribute('data-accueil')) { quitterAccueil(); if (dock.hidden && scene.hidden) { if (!dChamp.value) dChamp.value = champ.value; if (S.mode !== 'analyse' && !toile.hasAttribute('data-cours')) mode('repos', 'Argos', ''); dock.hidden = false; } }
+    if (!toile.hasAttribute('data-accueil')) { quitterAccueil(); if (dock.hidden && scene.hidden) { if (S.mode !== 'analyse' && !toile.hasAttribute('data-cours')) mode('repos', 'Argos', ''); dock.hidden = false; } }
     if (toile.hasAttribute('data-accueil')) { hud.hidden = true; H.debut = 0; if (H.minuteur) { clearInterval(H.minuteur); H.minuteur = null; } }
   }).observe(toile, { attributes: true, attributeFilter: ['data-cours', 'data-accueil', 'class'] });
 

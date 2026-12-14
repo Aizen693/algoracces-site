@@ -1293,7 +1293,7 @@
     if (g === 'savoir') {
       image = d.vraieImage ? d.image : '';
       if (d.c.socle) {
-        /* fiche du socle : d'abord ce que Mistral a pioché pour ces faits, puis la fiche entière */
+        /* fiche du socle : d'abord ce que les agents ont retenu pour ces faits, puis la fiche entière */
         var c = d.c;
         genre = 'Fiche du socle · agent ' + d.agent.toLowerCase();
         lignes = [['En bref', c.texte], ['Pourquoi cette fiche', c.raison + ' Éclaire le fait ' + c.faits.join(', ') + '.'],
@@ -2406,6 +2406,7 @@
     var monJeu2 = jeu, annule = false;
     var stop = function () { annule = true; };
     toile.addEventListener('pointerdown', stop, { once: true }); toile.addEventListener('wheel', stop, { once: true, passive: true });
+    window.addEventListener('input', stop, { once: true });   /* on précise sa question : l'écran ne change pas sous les doigts */
     basculeForme = { t: setTimeout(function () {
       toile.removeEventListener('pointerdown', stop); toile.removeEventListener('wheel', stop);
       if (annule || monJeu2 !== jeu || vueCourante !== 'graphe' || toile.hasAttribute('data-accueil')) return;
@@ -3001,7 +3002,7 @@
   (function () { var id = new URLSearchParams(location.search).get('enquete'); if (id && /^[0-9a-f-]{36}$/i.test(id)) setTimeout(function () { ouvrirEnquete(id); }, EN_LIGNE ? 1200 : 300); })();
 })();
 </script>
-<script src="/shared/voix-navigateur.js?v=20261214a" defer></script>
-<script src="/shared/argos-jarvis.js?v=20261214a" defer></script>
+<script src="/shared/voix-navigateur.js?v=20261214b" defer></script>
+<script src="/shared/argos-jarvis.js?v=20261214b" defer></script>
 </body>
 </html>
