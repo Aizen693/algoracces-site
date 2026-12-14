@@ -136,7 +136,7 @@
       '<div class="ar-fil" aria-live="polite"></div>' +
       '<div class="ar-pied"><form class="ar-saisie"><textarea id="ar-question" rows="2" maxlength="500" placeholder="Posez une question sur le corpus"></textarea>' +
       '<button type="submit">Envoyer</button></form><div class="ar-vocal" aria-live="polite"></div>' +
-      '<div class="ar-info"><span>Réponses rédigées par IA (Mistral) à partir du seul corpus. Vérifiez chaque citation.</span><span class="ar-quota"></span></div></div>';
+      '<div class="ar-info"><span>Réponses rédigées par IA (Groq) à partir des seules sources publiques du corpus. Vérifiez chaque citation.</span><span class="ar-quota"></span></div></div>';
     fil = corps.querySelector('.ar-fil');
     champ = corps.querySelector('#ar-question');
     envoyer = corps.querySelector('.ar-saisie button');
@@ -455,7 +455,7 @@
     ecoute: ['Envoyer la question dictée', 'À l\'écoute. Parlez : la question part dès que vous vous taisez.'],
     transcription: ['Arrêter la conversation vocale', 'Transcription de la question…'],
     reflexion: ['Arrêter la conversation vocale', 'Argos prépare sa réponse…'],
-    lecture: ['Interrompre la lecture', 'Voix de synthèse (Mistral). Touchez le bouton pour l\'interrompre.']
+    lecture: ['Interrompre la lecture', 'Voix de synthèse de votre appareil. Touchez le bouton pour l\'interrompre.']
   };
   function etatVoix(e, message) {
     voix.etat = e;
@@ -487,6 +487,7 @@
   // iOS et Safari ne jouent un son lancé après une attente réseau que si l'élément audio a déjà joué pendant
   // un geste de l'utilisateur : on lui fait jouer un silence de 0,1 s au toucher du micro.
   function deverrouillerAudio() {
+    if (window.ArgosVoix) window.ArgosVoix.amorcer();
     if (!voix.audio) voix.audio = new Audio();
     try {
       var n = 2205, b = new DataView(new ArrayBuffer(44 + n * 2)), s = function (o, x) { for (var k = 0; k < x.length; k++) b.setUint8(o + k, x.charCodeAt(k)); };
@@ -608,34 +609,20 @@
     return s;
   }
 
-  async function lireReponse(x) {
+  /* 14/12/2026 : lecture par la voix française de l'appareil (shared/voix-navigateur.js), gratuite */
+  function lireReponse(x) {
     var texte = texteALire(x);
     if (!texte) { ecouterOuPause(''); return; }
     etatVoix('lecture');
-    voix.ac = new AbortController();
-    try {
-      var j = await jeton();
-      var r = await fetch(URL_VOIX, { method: 'POST', signal: voix.ac.signal,
-        headers: { Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' }, body: JSON.stringify({ lire: texte }) });
-      if (!r.ok) { voix.conversation = false; etatVoix('repos', r.status === 429 ? erreurVoix(r) : 'Lecture vocale indisponible : la réponse est affichée ci-dessus.'); return; }
-      var son = await r.blob();
-      if (voix.etat !== 'lecture') return;
-      if (!voix.audio) voix.audio = new Audio();
-      var url = URL.createObjectURL(son);
-      voix.audio.onended = function () { URL.revokeObjectURL(url); if (voix.etat === 'lecture') ecouterOuPause(''); };
-      voix.audio.onerror = function () { URL.revokeObjectURL(url); if (voix.etat === 'lecture') { voix.conversation = false; etatVoix('repos', 'Lecture vocale indisponible : la réponse est affichée ci-dessus.'); } };
-      voix.audio.src = url;
-      await voix.audio.play();
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-      if (voix.etat === 'lecture') { voix.conversation = false; etatVoix('repos', 'Lecture vocale bloquée par le navigateur : la réponse est affichée ci-dessus.'); }
-    } finally { voix.ac = null; }
+    function muet() { if (voix.etat === 'lecture') { voix.conversation = false; etatVoix('repos', 'Lecture vocale indisponible sur cet appareil : la réponse est affichée ci-dessus.'); } }
+    if (!window.ArgosVoix) { muet(); return; }
+    window.ArgosVoix.lire(texte, { fin: function () { if (voix.etat === 'lecture') ecouterOuPause(''); }, erreur: muet });
   }
 
   function arreterVoix() {
     voix.conversation = false;
     if (voix.ac) { try { voix.ac.abort(); } catch (e) {} voix.ac = null; }
-    if (voix.audio) { try { voix.audio.pause(); } catch (e) {} }
+    if (window.ArgosVoix) window.ArgosVoix.taire();
     if (voix.enreg && voix.enreg.state !== 'inactive') { voix.envoyer = false; voix.etat = 'arret'; finEcoute(false); }
     else couperMicro();
     fermerContexte();

@@ -7,7 +7,7 @@
  *    /argos/recherche/?activer=1. Un écran de nuit s'ouvre : l'œil d'Argos au centre, cent points en couronne
  *    (les cent yeux du mythe), une couronne de graduations et un spectre radial qui suit la voix.
  * 2. On parle (le micro coupe au premier silence) ou on écrit. La voix est transcrite par la fonction Edge
- *    argos-voix (Voxtral, Mistral), déjà en ligne pour le panneau de /carte/ : rien de nouveau côté serveur.
+ *    argos-voix (dictée, Whisper chez Groq) ; la lecture est faite par la voix de l'appareil (voix-navigateur.js).
  * 3. L'écran se replie dans le centre de l'arbre et la question part comme une question tapée : l'arborescence
  *    se construit (terrain, sources, agents), un relevé de corrélation compte en direct ce qu'Argos relie.
  * 4. À la fin, Argos lit un point de situation : niveau de risque (calculé par le serveur, jamais par l'IA),
@@ -256,6 +256,7 @@
       if (S.ctx.resume) S.ctx.resume().catch(function () {});
     } catch (e) { S.ctx = null; }
     /* iOS et Safari ne jouent un son lancé après une attente réseau que si l'élément a joué pendant un geste */
+    if (window.ArgosVoix) window.ArgosVoix.amorcer();
     if (!S.audio) { S.audio = new Audio(); S.audio.preload = 'auto'; }
     try {
       var n = 2205, b = new DataView(new ArrayBuffer(44 + n * 2)), s = function (o, x) { for (var k = 0; k < x.length; k++) b.setUint8(o + k, x.charCodeAt(k)); };
@@ -352,7 +353,7 @@
     if (st === 401) return 'Session expirée : reconnectez-vous.';
     if (st === 403) return 'Argos est réservé aux abonnés premium.';
     if (st === 429) return 'Trop de demandes vocales d\'affilée. Réessayez dans une minute.';
-    return 'Le service vocal ne répond pas. Vous pouvez écrire votre question.';
+    return 'La dictée ne répond pas pour le moment. Essayez d\'écrire votre question.';
   }
   async function transcrire(blob, mime) {
     mode('transcription', 'Transcription', '');
@@ -459,39 +460,27 @@
     if (S.voixOn && dicte && s) parler(s); else { mode('repos', 'Réponse prête', s); if (S.conversation) setTimeout(function () { if (S.mode === 'repos' && S.actif) ecouter(); }, 450); }
   });
 
-  async function parler(texte) {
+  /* 14/12/2026 : lecture par la voix française de l'appareil (shared/voix-navigateur.js), gratuite */
+  function parler(texte) {
     mode('parole', 'Argos répond', '');
-    S.sous = texte;
-    S.ac = new AbortController();
-    try {
-      var j = await jeton();
-      if (!j) { mode('repos', 'Connexion requise', texte); return; }   /* sans session, la lecture serait refusée : on affiche seulement */
-      var r = await fetch(URL_VOIX, { method: 'POST', signal: S.ac.signal, headers: { Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' }, body: JSON.stringify({ lire: texte }) });
-      if (!r.ok) { mode('repos', 'Lecture indisponible', texte); return; }
-      var son = await r.blob();
-      if (S.mode !== 'parole') return;
-      if (!S.audio) S.audio = new Audio();
-      var url = URL.createObjectURL(son);
-      S.audio.onended = function () { URL.revokeObjectURL(url); if (S.mode === 'parole') { textes('Argos a répondu', texte); if (S.conversation) ecouter(); else mode('repos', 'En veille', texte); } };
-      S.audio.onerror = function () { URL.revokeObjectURL(url); if (S.mode === 'parole') mode('repos', 'Lecture indisponible', texte); };
-      S.audio.src = url;
-      if (S.ctx && S.ctx.resume) S.ctx.resume().catch(function () {});
-      await S.audio.play();
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-      if (S.mode === 'parole') mode('repos', 'Lecture bloquée par le navigateur', texte);
-    } finally { S.ac = null; }
+    S.sous = texte; S.part = 0;
+    if (!window.ArgosVoix) { mode('repos', 'Lecture indisponible', texte); return; }
+    window.ArgosVoix.lire(texte, {
+      progres: function (x) { S.part = x; },
+      fin: function () { if (S.mode === 'parole') { textes('Argos a répondu', texte); if (S.conversation) ecouter(); else mode('repos', 'En veille', texte); } },
+      erreur: function () { if (S.mode === 'parole') mode('repos', 'Lecture indisponible', texte); }
+    });
   }
   /* sous-titres : les mots apparaissent au rythme de la lecture */
   function sousTitres() {
-    if (S.mode !== 'parole' || !S.audio || !S.audio.duration || !isFinite(S.audio.duration)) return;
-    var mots = S.sous.split(' '), n = Math.ceil(mots.length * Math.min(1, (S.audio.currentTime + .25) / S.audio.duration));
+    if (S.mode !== 'parole' || !S.part) return;
+    var mots = S.sous.split(' '), n = Math.ceil(mots.length * Math.min(1, S.part));
     var vu = mots.slice(0, n).join(' ');
     if (dDit.textContent !== vu) { dDit.textContent = vu; }
   }
   function arreterSon() {
     if (S.ac) { try { S.ac.abort(); } catch (e) {} S.ac = null; }
-    if (S.audio) { try { S.audio.pause(); } catch (e) {} }
+    if (window.ArgosVoix) window.ArgosVoix.taire();
   }
 
   /* ─────────── Activer, désactiver ─────────── */

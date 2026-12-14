@@ -1284,7 +1284,7 @@
     }
     if (g === 'agent') {
       var r = d.r; genre = 'Agent IA, pilier de connaissance';
-      lignes = !r ? [['Sous-question traitée', d.sous_question || ''], ['Rôle', 'Spécialiste de son domaine. Il se documente en sources ouvertes sur les acteurs, les lieux et les pays du bulletin, puis rend des connaissances de fond.'], ['État', 'Il attend la fin des recherches sur les faits.']] : [['Sous-question traitée', d.sous_question || ''], ['Ce que ce domaine apporte', r.synthese], ['Socle de connaissance', r.base ? r.base + ' fiche' + (r.base > 1 ? 's' : '') + ' piochée' + (r.base > 1 ? 's' : '') + ' dans son socle pour ces faits. Le socle est rédigé par Claude, Mistral choisit les fiches et les points, sans rien réécrire.' : 'Aucune fiche de son socle ne correspond : recherche en direct.'],
+      lignes = !r ? [['Sous-question traitée', d.sous_question || ''], ['Rôle', 'Spécialiste de son domaine. Il se documente en sources ouvertes sur les acteurs, les lieux et les pays du bulletin, puis rend des connaissances de fond.'], ['État', 'Il attend la fin des recherches sur les faits.']] : [['Sous-question traitée', d.sous_question || ''], ['Ce que ce domaine apporte', r.synthese], ['Socle de connaissance', r.base ? r.base + ' fiche' + (r.base > 1 ? 's' : '') + ' piochée' + (r.base > 1 ? 's' : '') + ' dans son socle pour ces faits. Le socle est rédigé par Claude, un calcul choisit les fiches et les points, sans rien réécrire.' : 'Aucune fiche de son socle ne correspond : recherche en direct.'],
         ['Connaissances', r.connaissances.map(function (c) { return el('li', {}, [document.createTextNode(c.titre), el('small', { text: (c.socle ? 'fiche du socle, ' + c.pioche.length + ' points retenus' : c.sources.length + ' source' + (c.sources.length > 1 ? 's' : '')) + (c.faits.length ? ' · éclaire le fait ' + c.faits.join(', ') : '') })]); })],
         ['Sous-agents', r.sous_agents ? r.sous_agents.lances + ' sous-agents lancés en même temps, un par fiche du domaine (' + r.sous_agents.modele + '). ' + r.sous_agents.repondu + ' ont répondu en ' + String((r.sous_agents.ms / 1000).toFixed(1)).replace('.', ',') + ' s, ' + r.sous_agents.utiles + ' ont proposé leur fiche' + (r.sous_agents.chef ? ', le chef de file (' + r.sous_agents.chef + ') en a gardé ' + r.sous_agents.gardees : '') + '.' : ''],
         ['Recherches menées', (r.requetes || []).join(' · ')], ['Non évaluable', r.non_evaluable], ['Contrôle', texteControle(r.controle)],
@@ -1690,7 +1690,7 @@
   }
   /* ---------- Argos : la question part vers la fonction en ligne du site, avec la session de l'abonné ----------
      Rien de local ici : ni bulletin du Mac, ni clé. La fonction contrôle l'abonnement, cherche dans le corpus indexé,
-     rédige avec Mistral et vérifie chaque phrase. Elle ne renvoie jamais le texte d'un extrait HUMINT. */
+     rédige avec Groq et vérifie chaque phrase. Elle ne renvoie jamais le texte d'un extrait HUMINT. */
   var URL_AGENTS = 'https://lwgrjdpuagnvvzmdbyzb.supabase.co/functions/v1/argos-agents';
   var URL_ARGOS = 'https://lwgrjdpuagnvvzmdbyzb.supabase.co/functions/v1/assistant-renseignement', CLE_PUBLIQUE = 'sb_publishable_xxnL12zd9o5N30y1-Oi-0Q_YGYKMjh2';
   var COTES_OTAN = { A: 'complètement fiable', B: 'habituellement fiable', C: 'plutôt fiable', D: 'pas toujours fiable', E: 'peu fiable', F: 'fiabilité impossible à juger' };
@@ -1835,7 +1835,7 @@
       var fond = [];
       Object.keys(NOMS_AGENTS).forEach(function (a) { ((d.agents[a] || {}).connaissances || []).forEach(function (k) { fond.push(el('h3', { text: NOMS_AGENTS[a] + ' : ' + k.titre })); fond.push(el('ul', {}, (k.pioche || []).map(function (p) { return el('li', { text: p.texte }); }))); }); });
       if (fond.length) { corps.push(sec('A.', 'Annexe : connaissances de fond des agents IA')); corps.push(el('p', {}, [el('small', { text: 'Fiches du socle de connaissance, non encore validées par un analyste.' })])); corps = corps.concat(fond); }
-      corps.push(el('p', { class: 'bs-na-avis', text: 'Réponse rédigée par une intelligence artificielle (Mistral AI) à partir du seul corpus d\'Algor Acces, puis vérifiée phrase par phrase. Elle peut contenir des erreurs et ne remplace pas l\'avis d\'un analyste. Niveau de risque calculé sur le corpus, pas par l\'IA.' }));
+      corps.push(el('p', { class: 'bs-na-avis', text: 'Réponse rédigée par une intelligence artificielle (modèle gpt-oss, exécuté par Groq) à partir des seules sources publiques du corpus d\'Algor Acces, puis vérifiée phrase par phrase. Elle peut contenir des erreurs et ne remplace pas l\'avis d\'un analyste. Niveau de risque calculé sur le corpus, pas par l\'IA.' }));
       c.appendChild(el('article', { class: 'bs-na' }, [cmd, hauts[0],
         el('p', { class: 'bs-na-marque', text: 'Algor Acces · Argos' }), el('h1', { text: 'Compte rendu Argos' }),
         el('p', { class: 'bs-na-meta' }, [document.createTextNode('GDH ' + gdh(maintenant) + ' · établi le ' + maintenant.toLocaleDateString('fr-FR') + ' · ' + d.extraits.length + ' extraits retrouvés, ' + cites.length + ' cités'), metaDem])].concat(corps).concat([hauts[1]])));
@@ -2473,7 +2473,7 @@
       el('div', { class: 'bs-risque', id: 'bs-risque', hidden: '' }),
       el('div', { class: 'bs-scen', id: 'bs-scen', hidden: '' }),
       el('div', { class: 'bs-argos-texte', id: 'bs-argos-texte' }), el('p', { class: 'bs-pan-etape', id: 'bs-pan-etape', text: 'Recherche dans le corpus' })]));
-    p.appendChild(el('p', { class: 'bs-pan-ia', text: 'Rédigé par une IA (Mistral AI) à partir du seul corpus d\'Algor Acces, vérifié phrase par phrase. Des erreurs restent possibles : ouvrez les extraits cités. Fiches des agents non validées par un analyste.' }));
+    p.appendChild(el('p', { class: 'bs-pan-ia', text: 'Rédigé par une IA (gpt-oss, exécuté par Groq) à partir des seules sources publiques du corpus d\'Algor Acces, vérifié phrase par phrase. Des erreurs restent possibles : ouvrez les extraits cités. Fiches des agents non validées par un analyste.' }));
   }
   /* 23/11/2026 : niveau de risque en tête de la réponse. Le pourcentage et ses raisons sont calculés par le serveur
      sur le corpus (supabase/functions/assistant-renseignement/risque.ts), jamais rédigés par l'IA. */
@@ -3001,6 +3001,7 @@
   (function () { var id = new URLSearchParams(location.search).get('enquete'); if (id && /^[0-9a-f-]{36}$/i.test(id)) setTimeout(function () { ouvrirEnquete(id); }, EN_LIGNE ? 1200 : 300); })();
 })();
 </script>
-<script src="/shared/argos-jarvis.js?v=20261210d" defer></script>
+<script src="/shared/voix-navigateur.js?v=20261214a" defer></script>
+<script src="/shared/argos-jarvis.js?v=20261214a" defer></script>
 </body>
 </html>
