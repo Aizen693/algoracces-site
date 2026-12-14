@@ -563,7 +563,7 @@
     .bs-na-visuels .ns-bulle { display: none !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
-  .bs-vue-carte .bs-legende { top: auto; bottom: 18px; }
+  .bs-vue-carte .bs-legende { top: auto; bottom: 88px; }   /* au-dessus de la barre d'Argos, qui la cachait */
   .bs-vue-carte.avec-rep #bs-carte { width: calc(100% - min(400px, 100%)); }
   .bs-vue-carte.avec-rep .bs-legende { left: calc((100% - min(400px, 100%)) / 2); }
   .bs-vue-carte.avec-rep .bs-panneau { background: var(--night); }
@@ -573,6 +573,31 @@
     .bs-vue-carte.avec-rep .bs-legende { left: 50%; bottom: calc(45% + 12px); }
   }   /* en bas : en haut il cachait les filtres de la carte */
   .bs-argos-logo { width: 56%; height: 56%; }
+  /* 14/12/2026 : la veille du jour à côté de la carte, et ce qu'elle partage avec le terrain */
+  .bs-veille { position: absolute; right: 0; top: 0; bottom: 0; z-index: 4; width: min(380px, 100%); box-sizing: border-box; padding: 24px 22px 110px; overflow-y: auto; background: var(--night); color: var(--on-night); border-left: 1px solid rgba(255, 255, 255, .16); font-size: 14px; line-height: 1.45; }
+  .bs-veille[hidden] { display: none; }
+  .bs-veille h2 { margin: 0 40px 0 0; font-size: 20px; font-weight: 500; line-height: 1.2; }
+  .bs-veille p { margin: 10px 0 0; color: var(--on-night-2); }
+  .bs-veille .bv-fermer { position: absolute; right: 12px; top: 14px; width: 36px; height: 36px; border: 0; background: none; color: inherit; font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+  .bs-veille .bv-duree { display: flex; gap: 8px; margin: 16px 0 4px; }
+  .bs-veille .bv-duree button { padding: 6px 13px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+  .bs-veille .bv-duree button[aria-pressed="true"] { background: var(--on-night); border-color: var(--on-night); color: var(--night); }
+  .bs-veille ul { margin: 14px 0 0; padding: 0; list-style: none; }
+  .bs-veille li { border-top: 1px solid rgba(255, 255, 255, .16); }
+  .bs-veille li > button, .bs-veille li > div { display: block; width: 100%; padding: 13px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .bs-veille li > button { cursor: pointer; } .bs-veille li > button:hover .bv-titre { text-decoration: underline; text-underline-offset: 3px; }
+  .bs-veille li[data-choisi] { background: rgba(255, 255, 255, .07); box-shadow: -22px 0 0 rgba(255, 255, 255, .07), 22px 0 0 rgba(255, 255, 255, .07); }
+  .bs-veille .bv-titre { display: block; } .bs-veille .bv-meta { display: block; margin-top: 4px; font-size: 12.5px; color: var(--on-night-2); }
+  .bs-veille .bv-lien { display: block; margin-top: 6px; font-size: 13px; } .bs-veille .bv-lien::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border: 2px solid currentColor; transform: rotate(45deg); }
+  .bs-veille .bv-lien[data-fait]::before { background: #E0717B; border-color: #fff; }
+  .bs-vue-carte.avec-veille #bs-carte { width: calc(100% - min(380px, 100%)); }
+  .bs-vue-carte.avec-veille .bs-legende { left: calc((100% - min(380px, 100%)) / 2); }
+  @media (max-width: 720px) {
+    .bs-vue-carte.avec-veille #bs-carte { width: 100%; height: 55%; }
+    .bs-veille { top: 55%; width: 100%; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .16); }
+    .bs-vue-carte.avec-veille .bs-legende { left: 50%; bottom: calc(45% + 12px); }
+  }
+  @media print { .bs-veille { display: none !important; } }
   /* ---------- lisibilité de l'arbre (20/11) ----------
      un seul titre par branche, porté par sa pastille (les grands titres flottants faisaient doublon) ;
      les noms passent par-dessus les traits grâce à un liseré couleur du fond ; la pastille de branche dit ce qu'elle contient. */
@@ -732,7 +757,7 @@
   <aside class="bs-fiche" id="bs-fiche" hidden></aside>
 </section>
 
-<section class="bs-vue bs-vue-carte" id="bs-vue-carte" hidden><iframe id="bs-carte" title="Carte du théâtre"></iframe><p class="bs-legende" id="bs-carte-note"></p></section>
+<section class="bs-vue bs-vue-carte" id="bs-vue-carte" hidden><iframe id="bs-carte" title="Carte du théâtre"></iframe><p class="bs-legende" id="bs-carte-note"></p><aside class="bs-veille" id="bs-veille" aria-label="Veille du jour" hidden></aside></section>
 <section class="bs-vue" id="bs-vue-note" hidden></section>
 <section class="bs-vue" id="bs-vue-stats" hidden></section>
 
@@ -1203,6 +1228,123 @@
       e.preventDefault(); location.href = u.href;
     });
   });
+  /* 14/12/2026 (Gaspar : « voir les flux OSINT que ma veille a référencés aujourd'hui, d'où la corrélation HUMINT OSINT »).
+     La fonction Argos place la veille des sept derniers jours et la rapproche du terrain (veille.ts, sans modèle). Ici, on
+     la pose sur la vraie carte en losanges : les points d'incident gardent leur rendu. Un losange rouge : le terrain décrit
+     peut-être le même fait ; un losange sombre : le terrain avait déjà signalé la zone ; un losange blanc : rien à côté. */
+  var veille = { lu: 0, promesse: null };
+  function chargerVeille() {
+    if (veille.promesse && Date.now() - veille.lu < 600e3) return veille.promesse;
+    veille.lu = Date.now();
+    veille.promesse = jetonArgos().then(function (j) {
+      if (!j) throw new Error('session');
+      return fetch(URL_ARGOS, { method: 'POST', signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' }, body: JSON.stringify({ veille_carte: true, question: 'veille' }) });
+    }).then(function (r) { if (!r.ok) throw new Error('veille ' + r.status); return r.json(); })
+      .then(function (d) { if (!d || !Array.isArray(d.signaux)) throw new Error('veille'); return d; })
+      .catch(function () { veille.promesse = null; return null; });
+    return veille.promesse;
+  }
+  var pluriel = function (n, un, des) { return n + ' ' + (n > 1 ? des : un); };
+  function signauxDe(v, pays, semaine) { return v.signaux.filter(function (s) { return paysDeCarte(s.pays) === pays && (semaine || s.dujour); }); }
+  function phraseVeille(v, pays, liste) {
+    var nf = liste.filter(function (s) { return s.nbFait; }).length, nz = liste.filter(function (s) { return !s.interne && !s.nbFait && s.nbZone; }).length, ni = liste.filter(function (s) { return s.interne && s.nbZone; }).length;
+    if (nf || nz) return [nf ? pluriel(nf, 'signal peut être un fait déjà vu', 'signaux peuvent être des faits déjà vus') + ' par le terrain' : '', nz ? pluriel(nz, 'signal tombe', 'signaux tombent') + ' dans une zone que le terrain avait déjà signalée' : ''].filter(Boolean).join(', ') + '.';
+    if (ni) return 'Aucun recoupement indépendant : ' + (ni > 1 ? ni + ' signaux tombent' : 'un signal tombe') + ' dans une zone connue du terrain, mais ' + (ni > 1 ? 'leur' : 'sa') + ' source est interne.';
+    var h = v.dernierTerrain && v.dernierTerrain[Object.keys(v.dernierTerrain).filter(function (k) { return paysDeCarte(k) === pays; })[0]];
+    return h ? 'Aucun signal n\'est proche d\'un fait de terrain.' : 'Pas de fait de terrain récent dans ce pays : rien à recouper.';
+  }
+  function sourceLisible(s) {
+    if (s.interne) return 'source interne Algor, ne vaut pas recoupement';
+    var x = s.sources[0]; return x ? x.nom + (x.cote ? ' (' + x.cote.replace(/[\[\]]/g, '') + ')' : '') + (s.sources.length > 1 ? ' et ' + pluriel(s.sources.length - 1, 'autre source', 'autres sources') : '') : '';
+  }
+  function lienLisible(s) {
+    if (s.nbFait) return 'Peut être le même fait que le terrain du ' + dateParlee(s.liens[0].date) + ', à ' + s.liens[0].km + ' km';
+    if (s.nbZone) return 'Terrain : ' + pluriel(s.nbZone, 'fait', 'faits') + ' à moins de 50 km en 60 jours, le dernier le ' + dateParlee(s.liens[0].date);
+    return '';
+  }
+  function oublierVeille() {
+    $('bs-veille').hidden = true; $('bs-vue-carte').classList.remove('avec-veille');
+    (veille.marques || []).forEach(function (m) { try { m.remove(); } catch (err) {} }); veille.marques = [];
+  }
+  function tracerLiens(w, carte, s) {
+    /* traits entre le signal choisi et les faits de terrain qu'il rejoint, sans toucher aux points de la carte */
+    var geo = { type: 'FeatureCollection', features: [] };
+    if (s) s.liens.forEach(function (l) {
+      geo.features.push({ type: 'Feature', properties: { fait: l.niveau === 'fait' }, geometry: { type: 'LineString', coordinates: [[s.lon, s.lat], [l.lon, l.lat]] } });
+      geo.features.push({ type: 'Feature', properties: { fait: l.niveau === 'fait' }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } });
+    });
+    try {
+      if (carte.getSource('argos-veille')) { carte.getSource('argos-veille').setData(geo); return; }
+      if (!s) return;
+      var coul = ['case', ['get', 'fait'], '#B4323F', '#1C1D21'];
+      carte.addSource('argos-veille', { type: 'geojson', data: geo });
+      carte.addLayer({ id: 'argos-veille-traits', type: 'line', source: 'argos-veille', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': coul, 'line-width': 1.6, 'line-dasharray': [3, 2] } });
+      carte.addLayer({ id: 'argos-veille-terrain', type: 'circle', source: 'argos-veille', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 12, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': coul, 'circle-stroke-width': 2 } });
+    } catch (err) {}
+  }
+  function ficheSignal(w, carte, s) {
+    var d = w.document, mk = function (tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    [].forEach.call(d.querySelectorAll('.mapboxgl-popup'), function (p) { p.remove(); });
+    var boite = mk('div'), tete = mk('div', 'popup-header'), barre = mk('div', 'popup-dot-bar'), corps = mk('div', 'popup-body');
+    barre.style.background = s.nbFait ? '#B4323F' : '#1C1D21'; tete.appendChild(barre); tete.appendChild(mk('div', 'popup-actor', 'Veille du ' + dateParlee(s.date)));
+    var ligne = function (k, v) { if (!v) return; var r = mk('div', 'popup-row'); r.appendChild(mk('span', 'popup-key', k)); r.appendChild(mk('span', 'popup-val', v)); corps.appendChild(r); };
+    ligne('Signal', s.titre); ligne('Lieu', (s.lieu || s.pays || '') + (s.approx ? ', position approximative' : '')); ligne('Source', maj(sourceLisible(s)) + (s.origine === 'presse' ? ', presse non vérifiée' : ''));
+    s.liens.slice(0, 4).forEach(function (l, i) { ligne(i ? ' ' : 'Terrain', dateParlee(l.date) + ', ' + l.type + ', à ' + l.km + ' km' + (l.niveau === 'fait' ? ' : peut être le même fait, à vérifier' : '')); });
+    if (s.nbFait + s.nbZone > 4) ligne(' ', 'et ' + pluriel(s.nbFait + s.nbZone - 4, 'autre fait', 'autres faits') + ' dans la zone');
+    if (!s.nbFait && !s.nbZone) ligne('Terrain', 'Aucun fait à moins de 50 km en 60 jours');
+    var u = s.fiche || (s.sources[0] && /^https?:\/\//.test(s.sources[0].url) ? s.sources[0].url : '');
+    if (u) { var r = mk('div', 'popup-row'), a = mk('a', 'popup-val', s.fiche ? 'Lire la note' : 'Lire l\'article'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; r.appendChild(a); corps.appendChild(r); }
+    corps.style.maxHeight = Math.max(120, Math.round(w.innerHeight * .42)) + 'px'; corps.style.overflowY = 'auto';
+    boite.appendChild(tete); boite.appendChild(corps);
+    new w.mapboxgl.Popup({ closeButton: true, maxWidth: '340px', className: 'humint-popup', offset: 14, anchor: 'top', focusAfterOpen: false }).setLngLat([s.lon, s.lat]).setDOMContent(boite).addTo(carte);
+  }
+  function choisirSignal(w, carte, s) {
+    [].forEach.call($('bs-veille').querySelectorAll('li'), function (li) { if (li.getAttribute('data-ref') === s.ref) { li.setAttribute('data-choisi', ''); li.scrollIntoView({ block: 'nearest' }); } else li.removeAttribute('data-choisi'); });
+    tracerLiens(w, carte, s); ficheSignal(w, carte, s);
+    try { carte.flyTo({ center: [s.lon, s.lat], zoom: Math.max(carte.getZoom(), s.liens.length ? 8.2 : 7), offset: [0, -Math.round(w.innerHeight * .24)], duration: 800 }); } catch (err) {}
+  }
+  function poserVeille(w, pays, v, semaine, avecPanneau) {
+    var carte = null; try { carte = w.HumintMap.getMap(); } catch (err) {} if (!carte || !w.mapboxgl) return [];
+    oublierVeille(); tracerLiens(w, carte, null);
+    var liste = signauxDe(v, pays, semaine), parLieu = {};
+    liste.forEach(function (s) { if (s.lat !== null) { var k = s.lat.toFixed(2) + ',' + s.lon.toFixed(2); (parLieu[k] = parLieu[k] || []).push(s); } });
+    Object.keys(parLieu).forEach(function (k) {
+      var g = parLieu[k], s = g[0], rang = 0, b = w.document.createElement('button'), i = w.document.createElement('span');
+      var fort = g.some(function (x) { return x.nbFait; }), zone = g.some(function (x) { return x.nbZone; });
+      b.type = 'button'; b.title = g.length > 1 ? g.length + ' signaux de la veille ici' : s.titre; b.setAttribute('aria-label', 'Veille : ' + b.title);
+      b.style.cssText = 'width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center';
+      i.style.cssText = 'display:block;width:15px;height:15px;transform:rotate(45deg);box-shadow:0 1px 5px rgba(0,0,0,.4);' + (fort ? 'background:#B4323F;border:2px solid #fff' : zone ? 'background:#1C1D21;border:2px solid #fff' : 'background:#fff;border:2px solid #1C1D21');
+      b.appendChild(i);
+      /* plusieurs signaux au même endroit : chaque clic passe au suivant */
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); choisirSignal(w, carte, g[rang++ % g.length]); });
+      veille.marques.push(new w.mapboxgl.Marker({ element: b }).setLngLat([s.lon, s.lat]).addTo(carte));
+    });
+    if (avecPanneau) {
+      var bloc = $('bs-veille'); bloc.textContent = ''; bloc.hidden = false; bloc.scrollTop = 0; $('bs-vue-carte').classList.add('avec-veille');
+      var fermer = el('button', { type: 'button', class: 'bv-fermer', 'aria-label': 'Fermer la veille', text: '×' });
+      fermer.addEventListener('click', function () { bloc.hidden = true; $('bs-vue-carte').classList.remove('avec-veille'); setTimeout(function () { try { carte.resize(); } catch (err) {} }, 50); });
+      bloc.appendChild(fermer);
+      bloc.appendChild(el('h2', { text: semaine ? 'Veille des 7 derniers jours' : 'Veille du ' + dateParlee(v.jour) }));
+      var duree = el('div', { class: 'bv-duree' });
+      [['Aujourd\'hui', false], ['7 jours', true]].forEach(function (x) { var b = el('button', { type: 'button', text: x[0] === 'Aujourd\'hui' && v.jour !== isoJour(new Date()) ? 'Dernière veille' : x[0], 'aria-pressed': String(x[1] === semaine) }); b.addEventListener('click', function () { if (x[1] !== semaine) poserVeille(w, pays, v, x[1], true); }); duree.appendChild(b); });
+      bloc.appendChild(duree);
+      bloc.appendChild(el('p', { text: liste.length ? pluriel(liste.length, 'signal', 'signaux') + ', ' + pays + '. ' + phraseVeille(v, pays, liste) : 'La veille ne signale rien pour ce pays' + (semaine ? ' sur 7 jours.' : ' aujourd\'hui.') }));
+      var cleH = Object.keys(v.dernierTerrain || {}).filter(function (k) { return paysDeCarte(k) === pays; }).sort(function (a, b) { return v.dernierTerrain[a] < v.dernierTerrain[b] ? 1 : -1; })[0];
+      if (cleH && liste.length) bloc.appendChild(el('p', { text: 'Dernier fait de terrain reçu : ' + dateParlee(v.dernierTerrain[cleH]) + '.' }));
+      var ul = el('ul');
+      liste.slice().sort(function (a, b) { var r = function (s) { return s.nbFait ? 3 : s.nbZone ? (s.interne ? 1 : 2) : 0; }; return (r(b) - r(a)) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0); }).forEach(function (s) {
+        var pose = s.lat !== null, lien = lienLisible(s);
+        var c = el(pose ? 'button' : 'div', pose ? { type: 'button' } : {}, [el('span', { class: 'bv-titre', text: s.titre }),
+          el('span', { class: 'bv-meta', text: [dateParlee(s.date), (s.lieu || '') + (!pose ? (s.lieu ? ', ' : '') + 'pas de lieu précis' : s.approx ? ', position approximative' : ''), sourceLisible(s)].filter(Boolean).join(' · ') })]);
+        if (lien) { var sp = el('span', { class: 'bv-lien', text: lien }); if (s.nbFait) sp.setAttribute('data-fait', ''); c.appendChild(sp); }
+        if (pose) c.addEventListener('click', function () { choisirSignal(w, carte, s); });
+        ul.appendChild(el('li', { 'data-ref': s.ref }, [c]));
+      });
+      bloc.appendChild(ul);
+      setTimeout(function () { try { carte.resize(); } catch (err) {} }, 50);
+    }
+    return liste;
+  }
   function centrerSurCarte() {
     var cadre = $('bs-carte'), x = cadre._vise; if (!x || !cadre._posees) return;
     var w = cadre.contentWindow, carte = null; try { carte = w.HumintMap.getMap(); } catch (err) {}
@@ -1603,6 +1745,7 @@
   }
   function montrerVue(v) {
     var enArgos = toile.classList.contains('bs-argos');
+    if (enArgos && v === 'carte' && !$('bs-veille').hidden) oublierVeille();
     if (v !== 'graphe' && (enArgos ? !(argosDonnees && argosDonnees.fin) : !Object.keys(faits).length)) return;
     vueCourante = v; fermerFiche();
     toile.hidden = v !== 'graphe'; $('bs-retour').hidden = v === 'graphe';
@@ -2139,6 +2282,11 @@
           poserTrajetArgos(carte, d.risque, bornes); poserRoutesArgos(carte, argosDonnees && argosDonnees.itineraires, bornes);
           /* les couches d'incidents sont recréées au changement de fond (satellite) : on les remasque, et on retrace le trajet */
           carte.on('styledata', function () { if (cadre._seuls) masquer(); poserTrajetArgos(carte, d.risque, null); poserRoutesArgos(carte, argosDonnees && argosDonnees.itineraires, null); });
+          if (paysQ) chargerVeille().then(function (v) {
+            if (!v || cadre.contentWindow !== w || cadre.getAttribute('data-adresse') !== adresse + '|' + d.question || !note) return;
+            var l = poserVeille(w, paysQ, v, false, false).filter(function (s) { return s.lat !== null; });
+            if (l.length) note.insertBefore(document.createTextNode(' · ' + pluriel(l.length, 'signal', 'signaux') + ' de la veille (losanges)'), note.querySelector('button'));
+          });
           setTimeout(function () {
             cadre._posees = true;
             if (cadre._vise) centrerSurCarte();
@@ -2889,6 +3037,7 @@
     + 'ouvre ouvrir ouvres affiche afficher montre montrer montres fais faire voir va sur passe bascule retourne reviens revenir zoome zoomer vois donne '
     + 'la le les l un une des de du d au aux a en dans et ou avec pour par autour pres cote vers ici ca cette ce ces celle son sa ses tout toute tous toutes '
     + 'carte cartes carto cartographie cartographique map pays ville region zone point points incident incidents evenement evenements fait faits attaque attaques humint terrain '
+    + 'veille osint flux signal signaux presse correlation correlations correler correle recoupement recoupements recouper recoupe croise croiser croisement lien liens entre est ce que quoi qu quels quelles '
     + 'reponse enquete question arbre depuis derniers derniere dernieres dernier jour jours semaine semaines mois an annee hier aujourd hui recents recent '
     + NOMS_MOIS.join(' ')).split(' '));
   function lieuDemande(brut, pays) {
@@ -2918,14 +3067,16 @@
     }
     if (/\b(relis|repete|redis|relire)\b/.test(q) && /\b(reponse|ca|tout)\b/.test(q)) return { type: 'relire' };
     var verbe = /\b(ouvre|ouvrir|affiche|afficher|montre|montrer|fais voir|je veux voir|voir|va sur|passe sur|bascule|retourne|reviens|revenir|zoome)\b/.test(q);
-    if (!verbe) return null;
+    var surVeille = /\b(veille|osint|flux|correl\w*|recoup\w*|crois(e|er|ement))\b/.test(q);
+    /* « corrélation HUMINT OSINT au Mali » : une commande même sans verbe */
+    if (!verbe && !(surVeille && /\b(correl\w*|recoup\w*|crois(e|er|ement)|veille du jour|flux)\b/.test(q) && q.trim().split(' ').length <= 9)) return null;
     if (/\b(risque|pourquoi|comment|evolu|route|itineraire|trajet|danger|tendance|analys|explique|resume|synthese|compar|prevision|scenario)/.test(q)) return null;
     var vue = /\bcarto|\bcarte\b|\bmap\b/.test(q) ? 'carte' : /\bnotes?\b/.test(q) ? 'note' : /statisti/.test(q) ? 'stats' : /\barbre\b|\bgraphe\b/.test(q) ? 'graphe' : null;
     var points = /\b(points?|incidents?|evenements?|faits?|attaques?|humints?|terrain)\b/.test(q);
-    if (!vue && !points) return null;
+    if (!vue && !points && !surVeille) return null;
     var pays = paysNommeDans(q);
     if (vue && vue !== 'carte' && !points) return { type: 'vue', vue: vue };
-    return { type: 'carte', pays: pays, lieu: lieuDemande(brut, pays), periode: periodeDe(q), terrain: /humint|terrain/.test(q) };
+    return { type: 'carte', pays: pays, lieu: lieuDemande(brut, pays), periode: periodeDe(q), veille: surVeille, terrain: /humint|terrain/.test(q) };
   }
   var carteDepuisAccueil = false, numeroCommande = 0;
   /* les extraits dans l'ordre où la réponse les cite (le « premier article » est celui qu'on lit en premier) */
@@ -3006,6 +3157,18 @@
       });
       return;
     }
+    if (!c.pays && c.veille) {
+      etat('Lecture de la veille du jour', true);
+      var demandeV = ++numeroCommande, jeuV = jeu;
+      chargerVeille().then(function (v) {
+        if (demandeV !== numeroCommande || jeuV !== jeu) return;
+        if (!v) { repondreCommande(question, 'La veille du jour n\'est pas accessible. Connectez-vous avec votre compte abonné, ou réessayez.'); return; }
+        var n = {}; v.signaux.forEach(function (s) { var p = s.dujour && paysDeCarte(s.pays); if (p) n[p] = (n[p] || 0) + 1; });
+        var l = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; });
+        repondreCommande(question, l.length ? 'La veille du ' + dateParlee(v.jour) + ' couvre : ' + l.slice(0, 6).map(function (p) { return p + ' (' + n[p] + ')'; }).join(', ') + '. Quel pays voulez-vous ouvrir ?' : 'La veille du jour ne signale rien sur les pays de la carte.');
+      });
+      return;
+    }
     if (!c.pays) {
       if (dejaReponse && !c.periode) { montrerVue('carte'); repondreCommande(question, 'Voici la cartographie de la réponse.'); return; }
       repondreCommande(question, 'Sur quel pays ? Par exemple : montre les points de décembre au Mali.'); return;
@@ -3017,7 +3180,8 @@
     fermerFiche(); vueCourante = 'carte';
     toile.hidden = true; $('bs-retour').hidden = false;
     ['carte', 'note', 'stats'].forEach(function (x) { $('bs-vue-' + x).hidden = x !== 'carte'; });
-    rangerPanneau(false); document.body.classList.add('vue-carte'); majOnglets();
+    oublierVeille(); rangerPanneau(false); document.body.classList.add('vue-carte'); majOnglets(); chargerVeille();
+    var numeroCarte = ++numeroCommande;
     var cadre = $('bs-carte'), note = $('bs-carte-note'), libelle = (c.point ? c.point.nom + ', ' : '') + c.pays + (per ? ', ' + per.libelle : '');
     cadre._seuls = false; cadre._posees = true; cadre._marques = {};
     note.textContent = libelle + ' · tous les points de la carte';
@@ -3039,13 +3203,24 @@
           } catch (err) {}
         }, 900);
         /* rien de chargé (carte verrouillée, session absente) : on ne prétend pas qu'il n'y a aucun point */
-        if (!tous.length) { note.textContent = libelle; repondreCommande(question, 'Voici la carte : ' + libelle + '.'); return; }
+        var conclure = function (dit) {
+          var fini = false, finir = function (v) {
+            if (fini || numeroCarte !== numeroCommande) return; fini = true;
+            var semaine = !!(c.veille && c.periode), l = v ? poserVeille(w, c.pays, v, semaine, true) : [];
+            /* demande de veille : la carte se cadre sur les signaux, pas seulement sur le pays */
+            var poses = l.filter(function (s) { return s.lat !== null; });
+            if (c.veille && !c.point && poses.length) setTimeout(function () { try { var b = new w.mapboxgl.LngLatBounds(); poses.forEach(function (s) { b.extend([s.lon, s.lat]); }); w.HumintMap.getMap().fitBounds(b, { padding: Math.min(90, Math.round(w.innerHeight / 6)), maxZoom: 8, duration: 800 }); } catch (err) {} }, 300);
+            repondreCommande(question, dit + (l.length ? ' Veille' + (semaine ? ' des 7 derniers jours' : ' du ' + dateParlee(v.jour)) + ' : ' + pluriel(l.length, 'signal', 'signaux') + '. ' + phraseVeille(v, c.pays, l) : c.veille ? (v ? ' La veille ne signale rien pour ce pays.' : ' La veille du jour n\'est pas accessible.') : ''));
+          };
+          chargerVeille().then(finir); setTimeout(function () { finir(null); }, 21000);
+        };
+        if (!tous.length) { note.textContent = libelle; conclure('Voici la carte : ' + libelle + '.'); return; }
         var n = tous.filter(function (f) { var d = String(f.iso || f.date || (f.properties && f.properties.date) || ''); return !per || (d >= per.from && d.slice(0, 10) <= per.to); }).length;
         var dit = c.point ? 'Voici la carte centrée sur ' + c.point.nom + ' (' + c.pays + ') : ' + n + ' point' + (n > 1 ? 's' : '') + ' recensé' + (n > 1 ? 's' : '') + ' dans le pays' + (per ? ' sur ' + per.libelle : '') + '.'
           : n ? 'Voici la carte : ' + n + ' point' + (n > 1 ? 's' : '') + (c.terrain ? ' de terrain' : '') + ' recensé' + (n > 1 ? 's' : '') + ', ' + c.pays + (per ? ', ' + per.libelle : '') + '.'
           : 'La carte est ouverte, mais aucun point n\'est recensé : ' + c.pays + (per ? ', ' + per.libelle : '') + '.';
         note.textContent = libelle + ' · ' + n + ' point' + (n > 1 ? 's' : '');
-        repondreCommande(question, dit);
+        conclure(dit);
       }, 300);
     };
     cadre.src = adresse;
