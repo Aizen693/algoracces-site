@@ -621,6 +621,7 @@
   .bs-enq .bs-btn:hover { background: var(--on-night); color: var(--night); }
   .bs-enq-note { margin-top: 8px !important; font-size: 12px; color: var(--muted); }
   .bs-mes-enq { position: absolute; left: 16px; top: 108px; z-index: 4; padding: 9px 14px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 999px; background: rgba(18, 18, 22, .6); color: var(--on-night); font: inherit; font-size: 13px; cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  @media (max-width: 600px) { .bs-toile:not([data-accueil]) .bs-panneau { padding-top: 162px; } }   /* le début de la réponse passe sous les boutons flottants */
   @media (max-width: 900px) { .bs-vers-argos, .bs-mes-enq { transition: opacity .2s, visibility .2s; } .bs-toile[data-defile]:not([data-accueil]) :is(.bs-vers-argos, .bs-mes-enq) { opacity: 0; visibility: hidden; } }
   .bs-mes-enq:hover { border-color: var(--on-night); }
   .bs-toile[data-accueil] .bs-mes-enq { top: 18px; left: auto; right: 16px; }
@@ -727,6 +728,10 @@
   .bs-dos-periode { margin: 0 0 12px; }
   .bs-dos-periode button[aria-busy] { opacity: .5; }
   .bs-dos-periode span { align-self: center; font-size: 13px; color: var(--muted); }
+  .bs-argos-texte .bs-pt b { display: block; font-weight: 600; }
+  .bs-panneau .bs-rep .bs-argos-texte .bs-pt-plus { width: auto; height: auto; margin: 12px 0 0; padding: 7px 13px; font-size: 13px; line-height: 1.3; }
+  .bs-datee { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+  .bs-panneau .bs-rep .bs-datee button { margin: 0; padding: 7px 14px; border: 0; border-radius: 999px; background: var(--on-night); color: var(--night); font: inherit; font-size: 13px; cursor: pointer; }
   .bs-argos-texte .bs-cle { color: var(--on-night); font-size: 18px; line-height: 1.45; letter-spacing: -.005em; }
   .bs-argos-texte .bs-pt { position: relative; margin: 0; padding: 9px 0 9px 16px; border-top: 1px solid var(--line); }
   .bs-argos-texte .bs-pt::before { content: ""; position: absolute; left: 1px; top: 18px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
@@ -2501,6 +2506,12 @@
     var res = pan.querySelector('.bs-pan-sorties-titre') || pan.querySelector('.bs-pan-bilan');
     if (res) res.parentNode.insertBefore(b, res); else pan.appendChild(b);
   }
+  /* une réponse enregistrée le dit en haut, et se refait en un clic */
+  function bandeauDate(question, e) {
+    var z = $('bs-argos-texte'), b = el('button', { type: 'button', text: 'Actualiser' }); if (!z) return;
+    b.addEventListener('click', function () { soumettre(question); });
+    z.parentNode.insertBefore(el('p', { class: 'bs-datee' }, [el('span', { text: 'Réponse enregistrée le ' + new Date(e.cree_le).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }), b]), z);
+  }
   function bandeauEnquete(e) { blocEnquete(null, 'Enquête du ' + new Date(e.cree_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }) + (e.mienne ? '' : ', partagée par un collègue') + ' : elle est rouverte telle qu\'elle était, sans nouvelle recherche. Le corpus a pu bouger depuis.'); }
   async function ouvrirEnquete(id) {
     var sb = baseSb(); if (!sb) return;
@@ -2940,19 +2951,42 @@
     corps.appendChild(dosListe('Incidents où ils sont cités', c.acteurs.map(function (a) { return [a[0], a[1], c.recents[a[0]] ? 'dernier le ' + dateCourte(c.recents[a[0]]) : '']; }), function (n) { return 'Que fait ' + n + (d.zone ? ' (' + d.zone + ')' : '') + ' ?'; }));
     corps.appendChild(el('p', { class: 'bs-dos-per', text: 'Cité ne veut pas dire auteur : l\'acteur peut être la cible.' }));
   }
+  /* 14/12/2026 : le texte d'Argos en lignes courtes, quel que soit son âge ou sa forme. On coupe aux phrases et aux
+     points-virgules, on retire la date répétée du début et les phrases qui ne disent rien de la question, et un fait
+     déjà dit (mêmes extraits, mêmes mots) n'est pas redit. Le texte lui-même n'est jamais réécrit. */
+  var textePlus = false;
+  function lignesDigestes(texte) {
+    var out = [], vus = [];
+    var mots = function (t) { return sansAccent(t).replace(/\[[\d,\s]+\]/g, ' ').split(/[^a-z0-9]+/).filter(function (m) { return m.length > 3 && !/^(\d+|janvier|fevrier|mars|avril|juin|juillet|aout|septembre|octobre|novembre|decembre)$/.test(m); }).map(function (m) { return m.slice(0, 5); }); };
+    var nums = function (t) { return (t.match(/\[[\d,\s]+\]/g) || []).join(',').match(/\d+/g) || []; };
+    texte.trim().split(/\n+/).forEach(function (par) {
+      var ph = (par.match(/.+?[.!?…](?:\s?\[[\d,\s]+\])*(?=\s+[A-ZÀ-ÝŒ«]|\s*$)|.+$/g) || [par]).map(function (x) { return x.trim(); }).filter(function (x) { return /[a-zà-ÿ]{2}/i.test(x); })
+        .reduce(function (o, x) { if (o.length && o[o.length - 1].length < 25) o[o.length - 1] += ' ' + x; else o.push(x); return o; }, []);
+      ph.forEach(function (x) { x.split(/(?:\]\s*;|;(?=[^\]]*\[\d))\s+/).forEach(function (y, i, t) { if (i < t.length - 1 && /\[[\d,\s]+$/.test(y)) y += ']'; ajouter(y.trim()); }); });
+    });
+    function ajouter(x) {
+      if (/renseignements? de terrain (sont|est) aussi list|ne (concerne|porte)(nt)? pas (directement )?/i.test(x)) return;
+      x = x.replace(/^aujourd['’]hui(?: (?:au|en|à|aux) [^,.;]{2,30})?,\s*(?:le \d{1,2} \S+ \d{4},\s*)?/i, '');
+      if (!x) return;
+      var n = nums(x), m = mots(x), redite = n.length && m.length && vus.some(function (v) { return n.every(function (k) { return v.n.indexOf(k) >= 0; }) && m.filter(function (w) { return v.m.indexOf(w) >= 0; }).length / m.length >= .6; });
+      if (redite && out.length > 1) return;
+      vus.push({ n: n, m: m }); if (vus.length > 1) vus[0] = { n: vus[0].n.concat(n), m: vus[0].m.concat(m) };
+      x = x.charAt(0).toUpperCase() + x.slice(1); if (!/[.!?…\]]$/.test(x)) x += '.';
+      var l = out.length && x.match(/^([A-ZÀ-Ý][^:.\[]{1,38}?)\s?: (?=\S)/);
+      out.push({ t: l ? x.slice(l[0].length) : x, lieu: l ? l[1] : '', c: out.length ? 'bs-pt' : 'bs-cle' });
+    }
+    return out;
+  }
   function ecrireArgos(texte, parN) {
     var z = $('bs-argos-texte'); if (!z) return; z.textContent = '';
-    var lignes = texte.trim().split(/\n+/).filter(Boolean).map(function (t) { return { t: t, c: '' }; });
-    if (argosDonnees && argosDonnees.dossier) {
-      /* l'essentiel d'abord, en plus grand ; ensuite un fait par ligne, qu'on balaie du regard */
-      lignes = []; texte.trim().split(/\n+/).filter(function (t) { return t && !/renseignements? de terrain (sont|est) aussi list/.test(t); }).forEach(function (par, i) {
-        var ph = (par.match(/.+?[.!?…](?:\s?\[[\d,\s]+\])*(?=\s+[A-ZÀ-ÝŒ«]|\s*$)|.+$/g) || [par]).map(function (x) { return x.trim(); }).filter(function (x) { return /[a-zà-ÿ]{2}/i.test(x); }).reduce(function (o, x) { if (o.length && o[o.length - 1].length < 25) o[o.length - 1] += ' ' + x; else o.push(x); return o; }, []);
-        if (!i) { var k = ph.length > 2 ? 1 : ph.length; lignes.push({ t: ph.slice(0, k).join(' '), c: 'bs-cle' }); ph = ph.slice(k); }
-        ph.forEach(function (x) { lignes.push({ t: x, c: 'bs-pt' }); });
-      });
+    /* l'essentiel d'abord, en plus grand ; ensuite un fait par ligne, cinq au plus, qu'on balaie du regard */
+    var lignes = lignesDigestes(texte), limite = 6;
+    if (!textePlus && lignes.length > limite + 1) {
+      var caches = lignes.length - limite; lignes = lignes.slice(0, limite);
+      setTimeout(function () { if (z !== $('bs-argos-texte') || z.querySelector('.bs-pt-plus')) return; var pl = el('button', { type: 'button', class: 'bs-pt-plus', text: 'Voir ' + caches + ' autres points' }); pl.addEventListener('click', function () { textePlus = true; ecrireArgos(texte, parN); }); z.appendChild(pl); }, 0);
     }
     lignes.forEach(function (li) {
-      var p = el('p', li.c ? { class: li.c } : {}), reste = li.t, m;
+      var p = el('p', { class: li.c }), reste = li.t, m; if (li.lieu) { p.appendChild(el('b', { text: li.lieu })); reste = reste.charAt(0).toUpperCase() + reste.slice(1); }
       while ((m = reste.match(/\[(\d{1,3}(?:,\s*\d{1,3})*)\]/))) {
         p.appendChild(document.createTextNode(reste.slice(0, m.index)));
         m[1].split(/,\s*/).forEach(function (num) { var b = el('button', { type: 'button', text: num, title: 'Voir l\'extrait ' + num }); b.addEventListener('click', function () {
@@ -2970,7 +3004,11 @@
   }
   async function lancerArgos(question, rejeu) {
     centreArgos = true; ouvrirToile('Argos'); centreArgos = false; toile.classList.add('bs-argos'); toile.classList.add('bs-sans-question');
+    textePlus = false;
+    /* une nouvelle question quitte l'enquête rouverte : sinon, un rechargement ramenait l'ancienne réponse */
+    if (!rejeu && /[?&]enquete=/.test(location.search)) history.replaceState(null, '', location.pathname);
     etat('Recherche dans le corpus', true); panneauArgos(question);
+    if (rejeu && !rejeu.fil) bandeauDate(question, rejeu);
     var monJeu = jeu, parN = {}, texte = '', nbH = 0, nbS = 0, finPousse = 0, premierDit = false;
     argosDonnees = { question: question, extraits: [], texte: '', agents: {}, cites: [], fin: null, fiabilite: null };
     var dansFil = !!(rejeu && rejeu.fil);
