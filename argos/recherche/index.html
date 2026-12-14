@@ -1189,6 +1189,20 @@
     trier();
     if (!barre._argos) { barre._argos = true; new w.MutationObserver(trier).observe(barre, { childList: true, subtree: true }); }
   }
+  /* 14/12/2026 : le logo de la carte ouvrait l'accueil DANS le cadre, mélangé à Argos. Tout lien qui quitte la carte
+     s'ouvre à la place de la page entière. */
+  $('bs-carte').addEventListener('load', function () {
+    var cadre = this, w = cadre.contentWindow, loc; try { loc = w.location; if (loc.protocol === 'about:') return; } catch (err) { return; }
+    var dansLaCarte = function (u) { return u.origin === location.origin && /^\/carte\/(index\.html)?$/.test(u.pathname); };
+    if (!dansLaCarte(loc)) { cadre.removeAttribute('data-adresse'); location.href = loc.href; return; }
+    w.document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button || a.hasAttribute('download')) return;
+      if (a.target && a.target !== '_self') return;
+      var u; try { u = new URL(a.href, loc.href); } catch (err) { return; }
+      if (!/^https?:$/.test(u.protocol) || dansLaCarte(u)) return;
+      e.preventDefault(); location.href = u.href;
+    });
+  });
   function centrerSurCarte() {
     var cadre = $('bs-carte'), x = cadre._vise; if (!x || !cadre._posees) return;
     var w = cadre.contentWindow, carte = null; try { carte = w.HumintMap.getMap(); } catch (err) {}
@@ -2068,8 +2082,14 @@
       /* la carte s'ouvre déjà réglée sur la question, par les paramètres qu'elle accepte (/carte/?pays=…&from=…&to=…) :
          le pays le plus présent dans les extraits de terrain (sinon dans tous), et la période qu'ils couvrent */
       var terrain = d.extraits.filter(function (x) { return x.categorie === 'humint'; }), base = terrain.length ? terrain : d.extraits;
-      var paysQ = (compter(base, function (x) { return x.pays; })[0] || [])[0] || '';
-      var dates = base.filter(function (x) { return x.pays === paysQ && /^\d{4}-\d\d-\d\d/.test(x.date || ''); }).map(function (x) { return x.date.slice(0, 10); }).sort();
+      /* 14/12/2026 : le lieu de la question décide du pays, pas les extraits (« Riyad » ouvrait le Mali). Les extraits ne
+         servent qu'en dernier recours, quand la question ne nomme aucun lieu. */
+      var lieuxQ = (d.risque && d.risque.lieux) || [];
+      var paysNomme = paysNommeDans(d.question) || paysDeCarte(d.risque && (d.risque.paysCarte || d.risque.pays));
+      var paysQ = paysNomme || (lieuxQ.length ? '' : (compter(base, function (x) { return paysDeCarte(x.pays); })[0] || [])[0] || '');
+      /* les extraits d'un autre pays ne tirent plus la carte ailleurs, sauf s'ils sont tout près d'un lieu demandé */
+      if (paysNomme && lieuxQ.length < 2) pts = pts.filter(function (x) { return paysDeCarte(x.pays) === paysQ || lieuxQ.some(function (l) { return Math.hypot(parseFloat(x.lat) - l.lat, (parseFloat(x.lon) - l.lon) * Math.cos(l.lat * Math.PI / 180)) < 1.4; }); });
+      var dates = base.filter(function (x) { return paysDeCarte(x.pays) === paysQ && /^\d{4}-\d\d-\d\d/.test(x.date || ''); }).map(function (x) { return x.date.slice(0, 10); }).sort();
       var adresse = '/carte/' + (paysQ ? '?pays=' + encodeURIComponent(paysQ) + (dates.length ? '&from=' + dates[0] + '&to=' + dates[dates.length - 1] : '') : '');
       var fr = function (x) { return x.split('-').reverse().join('/'); };
       /* 20/11/2026 : par défaut, la carte ne montre QUE les extraits d'Argos. Les incidents du théâtre sur toute la période
@@ -2122,6 +2142,7 @@
           setTimeout(function () {
             cadre._posees = true;
             if (cadre._vise) centrerSurCarte();
+            else if (!pts.length && lieuxQ.length === 1 && !(argosDonnees && argosDonnees.itineraires)) { try { carte.flyTo({ center: [lieuxQ[0].lon, lieuxQ[0].lat], zoom: 8, duration: 800 }); } catch (err) {} }
             else if (pts.length || (d.risque && d.risque.itineraire) || (argosDonnees && argosDonnees.itineraires)) { try { carte.fitBounds(bornes, { padding: 80, maxZoom: 9, duration: 800 }); } catch (err) {} }
           }, 900);
         }, 500);
@@ -2851,6 +2872,36 @@
     if (an && /\ben 20\d\d\b|\bdepuis 20\d\d\b/.test(q)) { var f = new Date(+an[1], 11, 31); if (f > auj) f = auj; return { from: an[1] + '-01-01', to: isoJour(f), libelle: an[1] }; }
     return null;
   }
+  var norme = function (s) { return sansAccent(String(s || '')).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+  var ALIAS_PAYS = { 'palestine': 'territoires palestiniens', 'gaza': 'territoires palestiniens', 'cisjordanie': 'territoires palestiniens', 'republique democratique du congo': 'rdc', 'congo': 'rdc', 'arabie': 'arabie saoudite', 'emirats': 'emirats arabes unis' };
+  /* « Arabie saoudite - Riyad », « Gaza », « Arabie Saoudite » → le nom du pays tel que la carte le connaît, ou '' */
+  function paysDeCarte(p) {
+    var n = norme(String(p || '').split(' - ')[0]); n = ALIAS_PAYS[n] || n;
+    return PAYS_CARTE.filter(function (x) { return norme(x) === n; })[0] || '';
+  }
+  function paysNommeDans(texte) {
+    var q = ' ' + norme(texte) + ' ';
+    Object.keys(ALIAS_PAYS).forEach(function (a) { var v = ' ' + ALIAS_PAYS[a] + ' '; if (q.indexOf(v) < 0) q = q.replace(' ' + a + ' ', v); });
+    return PAYS_CARTE.filter(function (p) { return q.indexOf(' ' + norme(p) + ' ') >= 0; }).sort(function (a, b) { return b.length - a.length; })[0] || null;
+  }
+  /* ce qui reste d'une commande une fois ôtés les mots de commande : un nom de lieu, s'il y en a un */
+  var MOTS_COMMANDE = new Set(('ok okay dis hey bon argos alors maintenant stp svp merci plait te vous s il peux tu pouvez pourrais veux voudrais aimerais je moi me nous on '
+    + 'ouvre ouvrir ouvres affiche afficher montre montrer montres fais faire voir va sur passe bascule retourne reviens revenir zoome zoomer vois donne '
+    + 'la le les l un une des de du d au aux a en dans et ou avec pour par autour pres cote vers ici ca cette ce ces celle son sa ses tout toute tous toutes '
+    + 'carte cartes carto cartographie cartographique map pays ville region zone point points incident incidents evenement evenements fait faits attaque attaques humint terrain '
+    + 'reponse enquete question arbre depuis derniers derniere dernieres dernier jour jours semaine semaines mois an annee hier aujourd hui recents recent '
+    + NOMS_MOIS.join(' ')).split(' '));
+  function lieuDemande(brut, pays) {
+    var sansPays = norme(pays).split(' ');
+    return String(brut).split(/[\s,;:?!.()«»"'’]+/).filter(function (m) { var n = norme(m); return n && !/^\d+$/.test(n) && !MOTS_COMMANDE.has(n) && sansPays.indexOf(n) < 0; }).join(' ');
+  }
+  async function trouverLieu(nom) {
+    var j = await jetonArgos(); if (!j) return { connexion: true };
+    var mot = nom.split(' ').map(function (m) { return m.charAt(0).toUpperCase() + m.slice(1); }).join(' ');   /* le répertoire ne lit que les noms à majuscule */
+    var r = await fetch(URL_ARGOS, { method: 'POST', signal: AbortSignal.timeout(12000), headers: { Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' }, body: JSON.stringify({ lieu_seul: true, question: 'Lieu ' + mot }) });
+    if (!r.ok) throw new Error('lieu ' + r.status);
+    return await r.json();
+  }
   function commandeDe(brut) {
     var q = ' ' + sansAccent(brut).toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/^\s*(ok|okay|dis|hey|bon)?\s*argos\s+/, '').trim() + ' ';
     if (/\b(nouvelle enquete|recommence|efface tout|retour a l accueil|reviens a l accueil)\b/.test(q)) return { type: 'accueil' };
@@ -2872,11 +2923,11 @@
     var vue = /\bcarto|\bcarte\b|\bmap\b/.test(q) ? 'carte' : /\bnotes?\b/.test(q) ? 'note' : /statisti/.test(q) ? 'stats' : /\barbre\b|\bgraphe\b/.test(q) ? 'graphe' : null;
     var points = /\b(points?|incidents?|evenements?|faits?|attaques?|humints?|terrain)\b/.test(q);
     if (!vue && !points) return null;
-    var pays = PAYS_CARTE.filter(function (p) { return q.indexOf(' ' + sansAccent(p).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0; }).sort(function (a, b) { return b.length - a.length; })[0] || null;
+    var pays = paysNommeDans(q);
     if (vue && vue !== 'carte' && !points) return { type: 'vue', vue: vue };
-    return { type: 'carte', pays: pays, periode: periodeDe(q), terrain: /humint|terrain/.test(q) };
+    return { type: 'carte', pays: pays, lieu: lieuDemande(brut, pays), periode: periodeDe(q), terrain: /humint|terrain/.test(q) };
   }
-  var carteDepuisAccueil = false;
+  var carteDepuisAccueil = false, numeroCommande = 0;
   /* les extraits dans l'ordre où la réponse les cite (le « premier article » est celui qu'on lit en premier) */
   function extraitsCites(genre) {
     var d = argosDonnees, ordre = [];
@@ -2937,6 +2988,24 @@
       if (!dejaReponse) { repondreCommande(question, 'Posez d\'abord une question : les notes, les statistiques et l\'arbre se construisent sur une réponse.'); return; }
       montrerVue(c.vue); repondreCommande(question, { note: 'Voici les notes.', stats: 'Voici les statistiques.', graphe: 'Voici l\'arbre.' }[c.vue] || 'C\'est ouvert.'); return;
     }
+    /* 14/12/2026 : une ville est nommée (« ouvre la carte de Riyad ») : on la situe d'abord, puis on ouvre son pays centré sur elle */
+    if (c.lieu && !c.situe) {
+      etat('Recherche de ' + c.lieu + ' sur la carte', true);
+      var demande = ++numeroCommande, monJeuC = jeu;
+      trouverLieu(c.lieu).then(function (t) {
+        if (demande !== numeroCommande || monJeuC !== jeu) return;
+        if (t.connexion) { if (window.algorAuth && window.algorAuth.openLogin) window.algorAuth.openLogin('login'); repondreCommande(question, 'Connectez-vous avec votre compte abonné pour ouvrir la carte d\'une ville.'); return; }
+        var p = c.pays || (t.lieu ? paysDeCarte(t.pays) : '');
+        if (t.lieu && !p) { repondreCommande(question, t.lieu.nom + (t.pays ? ' se trouve dans un pays sans carte pour l\'instant (' + t.pays + ').' : ' n\'a pas encore de carte.')); return; }
+        if (!t.lieu && !p) { repondreCommande(question, 'Je ne trouve pas « ' + c.lieu + ' » sur la carte. Dites un pays ou une ville proche.'); return; }
+        executerCommande(Object.assign({}, c, { pays: p, situe: true, point: t.lieu && (!c.pays || paysDeCarte(t.pays) === c.pays) ? t.lieu : null }), question);
+      }).catch(function () {
+        if (demande !== numeroCommande || monJeuC !== jeu) return;
+        if (c.pays) executerCommande(Object.assign({}, c, { situe: true }), question);
+        else repondreCommande(question, 'Je n\'ai pas pu situer « ' + c.lieu + ' ». Réessayez, ou dites le pays.');
+      });
+      return;
+    }
     if (!c.pays) {
       if (dejaReponse && !c.periode) { montrerVue('carte'); repondreCommande(question, 'Voici la cartographie de la réponse.'); return; }
       repondreCommande(question, 'Sur quel pays ? Par exemple : montre les points de décembre au Mali.'); return;
@@ -2949,10 +3018,10 @@
     toile.hidden = true; $('bs-retour').hidden = false;
     ['carte', 'note', 'stats'].forEach(function (x) { $('bs-vue-' + x).hidden = x !== 'carte'; });
     rangerPanneau(false); document.body.classList.add('vue-carte'); majOnglets();
-    var cadre = $('bs-carte'), note = $('bs-carte-note'), libelle = c.pays + (per ? ', ' + per.libelle : '');
+    var cadre = $('bs-carte'), note = $('bs-carte-note'), libelle = (c.point ? c.point.nom + ', ' : '') + c.pays + (per ? ', ' + per.libelle : '');
     cadre._seuls = false; cadre._posees = true; cadre._marques = {};
     note.textContent = libelle + ' · tous les points de la carte';
-    cadre.setAttribute('data-adresse', adresse + '|commande');
+    cadre.setAttribute('data-adresse', adresse + '|commande' + (c.point ? c.point.nom : ''));
     cadre.onload = function () {
       var w = cadre.contentWindow, essais = 0;
       try { w.document.documentElement.classList.remove('argos-seuls'); } catch (err) {}
@@ -2961,11 +3030,20 @@
         var tous = []; try { tous = (w.HumintMap && w.HumintMap.getFeatures()) || []; } catch (err) {}
         if (!tous.length && ++essais < 40) return;
         clearInterval(t);
+        /* la carte se cadre d'abord sur son pays ; on va ensuite sur la ville demandée, marquée d'un repère */
+        if (c.point) setTimeout(function () {
+          try {
+            var m = w.HumintMap.getMap(), r = w.document.createElement('div'); r.title = c.point.nom; r.style.cssText = REPERE_ARGOS;
+            new w.mapboxgl.Marker({ element: r }).setLngLat([c.point.lon, c.point.lat]).addTo(m);
+            m.flyTo({ center: [c.point.lon, c.point.lat], zoom: 9, duration: 900 });
+          } catch (err) {}
+        }, 900);
         /* rien de chargé (carte verrouillée, session absente) : on ne prétend pas qu'il n'y a aucun point */
-        if (!tous.length) { note.textContent = libelle; repondreCommande(question, 'Voici la carte du ' + c.pays + (per ? ', ' + per.libelle : '') + '.'); return; }
-        var n = tous.filter(function (f) { var d = String(f.date || (f.properties && f.properties.date) || ''); return !per || (d >= per.from && d.slice(0, 10) <= per.to); }).length;
-        var dit = n ? 'Voici la carte : ' + n + ' point' + (n > 1 ? 's' : '') + (c.terrain ? ' de terrain' : '') + ' recensé' + (n > 1 ? 's' : '') + ' au ' + c.pays + (per ? ' sur ' + per.libelle : '') + '.'
-          : 'La carte est ouverte, mais aucun point n\'est recensé au ' + c.pays + (per ? ' sur ' + per.libelle : '') + '.';
+        if (!tous.length) { note.textContent = libelle; repondreCommande(question, 'Voici la carte : ' + libelle + '.'); return; }
+        var n = tous.filter(function (f) { var d = String(f.iso || f.date || (f.properties && f.properties.date) || ''); return !per || (d >= per.from && d.slice(0, 10) <= per.to); }).length;
+        var dit = c.point ? 'Voici la carte centrée sur ' + c.point.nom + ' (' + c.pays + ') : ' + n + ' point' + (n > 1 ? 's' : '') + ' recensé' + (n > 1 ? 's' : '') + ' dans le pays' + (per ? ' sur ' + per.libelle : '') + '.'
+          : n ? 'Voici la carte : ' + n + ' point' + (n > 1 ? 's' : '') + (c.terrain ? ' de terrain' : '') + ' recensé' + (n > 1 ? 's' : '') + ', ' + c.pays + (per ? ', ' + per.libelle : '') + '.'
+          : 'La carte est ouverte, mais aucun point n\'est recensé : ' + c.pays + (per ? ', ' + per.libelle : '') + '.';
         note.textContent = libelle + ' · ' + n + ' point' + (n > 1 ? 's' : '');
         repondreCommande(question, dit);
       }, 300);
