@@ -405,6 +405,12 @@
   /* ─────────── La question part vers l'arbre ─────────── */
   function lancer(q) {
     q = String(q || '').replace(/\s+/g, ' ').trim(); if (q.length < 3) return;
+    /* 14/12/2026 : « stop », « merci », « tais-toi » : Argos se tait et referme le micro, sans rien chercher */
+    if (/^(ok |bon |non )?(argos )?(stop|arrete|arrete toi|tais toi|silence|chut|merci|merci argos|merci beaucoup|c est bon|c est bon merci|non merci|rien|laisse tomber)( argos)?$/.test(q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim())) {
+      arreterSon(); S.conversation = false; S.attente = false; S.dicte = false;
+      if (scene.hidden) pretPourSuite(); else mode('repos', 'Argos', 'Parlez ou écrivez votre question.');
+      return;
+    }
     S.attente = true; S.dejaDit = false;
     /* 10/12/2026 : une commande (ouvrir l'arbre, la carte, le premier article…) s'exécute tout de suite : pas d'œil
        qui part, pas de corrélation, l'arbre ne se redéploie pas */
@@ -473,7 +479,12 @@
       if (S.voixOn && dicte && s) parler(s);
       return;
     }
-    if (!dicte && !d.erreur) { pretPourSuite(); return; }
+    if (!dicte && !d.erreur) {
+      pretPourSuite();
+      /* 14/12/2026 : commande tapée : la réponse d'Argos (« Sur quel pays ? »…) s'affiche dans la barre, champ vide */
+      if (d.issue === 'commande' && s) { dChamp.placeholder = s; dChamp.title = s; } else dChamp.title = '';
+      return;
+    }
     /* en cas d'incident, la question reste dans la barre : Entrée suffit pour réessayer */
     if (d.erreur) { S.conversation = false; pretPourSuite(); dChamp.value = d.question || ''; return; }
     if (S.voixOn && dicte && s) parler(s); else reprendre();
