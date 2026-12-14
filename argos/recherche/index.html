@@ -721,7 +721,27 @@
   .bs-dos-sous { grid-column: 1; grid-row: 2; font-size: 12.5px; color: var(--muted); }
   .bs-dos-num { grid-column: 2; grid-row: 1; align-self: start; min-width: 22px; height: 20px; padding: 0 5px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; font-size: 11.5px; line-height: 18px; text-align: center; }
   .bs-dos-detail { padding: 0 0 14px; }
-  .bs-dos-detail > p:first-child { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--on-night); }
+  .bs-vignette { object-fit: cover; border-radius: 6px; background: rgba(255, 255, 255, .06); animation: bs-photo .35s ease both; }
+  @keyframes bs-photo { from { opacity: 0; } }
+  .bs-argos-texte .bs-pt[data-avec-photo]::after { content: ""; display: block; clear: both; }
+  .bs-argos-texte .bs-pt .bs-vignette { float: right; width: 92px; height: 66px; margin: 2px 0 4px 14px; }
+  .bs-panneau .bs-rep .bs-dos-ligne[data-avec-photo] { grid-template-columns: 76px 1fr auto auto; column-gap: 12px; }
+  .bs-dos-ligne[data-avec-photo] .bs-vignette { grid-column: 1; grid-row: 1 / span 2; width: 76px; height: 56px; }
+  .bs-dos-ligne[data-avec-photo] .bs-dos-nom, .bs-dos-ligne[data-avec-photo] .bs-dos-sous { grid-column: 2; }
+  .bs-dos-ligne[data-avec-photo] .bs-dos-num { grid-column: 3; }
+  .bs-dos-ligne[data-avec-photo]::after { grid-column: 4; }
+  .bs-argos-texte .bs-pt .bs-vignette { cursor: pointer; }
+  .bs-argos-texte .bs-photo-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .bs-panneau .bs-rep .bs-dos-ligne[data-avec-photo][aria-expanded="true"] { grid-template-columns: 0 1fr auto auto; column-gap: 0; }
+  .bs-dos-ligne[data-avec-photo][aria-expanded="true"] .bs-vignette { display: none; }
+  .bs-dos-ligne[data-avec-photo][aria-expanded="true"] .bs-dos-num { margin: 0 10px; }
+  .bs-dos-photo { margin: 0; }
+  .bs-dos-photo:not(:empty) { margin: 0 0 12px; }
+  .bs-grande { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 8px; background: rgba(255, 255, 255, .06); }
+  .bs-dos-photo figcaption { margin: 6px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { .bs-vignette { animation: none; } }
+  @media print { .bs-vignette, .bs-dos-photo { display: none; } }
+  .bs-dos-detail > p:not(.bs-dos-meta) { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--on-night); }
   .bs-dos-agir { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
   .bs-panneau .bs-rep .bs-dos-agir > * { display: inline-flex; align-items: center; min-height: 34px; margin: 0; padding: 0 13px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px; background: none; color: var(--on-night); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
   .bs-panneau .bs-rep .bs-dos-agir > *:hover { border-color: rgba(255, 255, 255, .7); }
@@ -2897,7 +2917,7 @@
     if (url) bs.push(el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', text: 'Lire l\'article' }));
     if (x.lat !== null && x.lon !== null && isFinite(x.lat) && isFinite(x.lon)) { var c = el('button', { type: 'button', text: 'Voir sur la carte' }); c.addEventListener('click', function () { viserSurCarte({ n: '', lat: x.lat, lon: x.lon, lieu: x.lieu, titre: x.titre, type: x.nature, date: x.date, categorie: x.famille === 'terrain' ? 'humint' : 'osint', statut: x.statut, source: x.source }); }); bs.push(c); }
     if (x.titre) { var q = 'Que sait-on de ceci : ' + titre.slice(0, 160) + (d.zone && sansAccent(titre).indexOf(sansAccent(d.zone)) < 0 ? ' (' + d.zone + ')' : '') + ' ?', cr = el('button', { type: 'button', text: 'En savoir plus', title: q }); cr.addEventListener('click', function () { pointSuivant = (x.lieu || titre.split(/\s+/).slice(0, 4).join(' ')); soumettre(q); }); bs.push(cr); }
-    return el('div', { class: 'bs-dos-detail' }, [el('p', { text: x.resume || (x.famille === 'terrain' ? 'Fait rapporté par le terrain. La source est protégée, seuls la nature, le lieu et la date sont montrés.' : 'Seul le titre est disponible dans la base.') }), meta, bs.length ? el('div', { class: 'bs-dos-agir' }, bs) : null]);
+    return el('div', { class: 'bs-dos-detail' }, [x.famille === 'terrain' ? null : el('figure', { class: 'bs-dos-photo', 'data-grande': x.ref }), el('p', { text: x.resume || (x.famille === 'terrain' ? 'Fait rapporté par le terrain. La source est protégée, seuls la nature, le lieu et la date sont montrés.' : 'Seul le titre est disponible dans la base.') }), meta, bs.length ? el('div', { class: 'bs-dos-agir' }, bs) : null]);
   }
   function dosFaits(corps, d) {
     if (!d.total) { corps.appendChild(el('p', { class: 'bs-dos-vide', text: 'Aucun fait dans la base sur cette période. Cela ne veut pas dire qu\'il ne s\'est rien passé.' })); return; }
@@ -2917,11 +2937,13 @@
       var n = num[x.ref], ouvert = dossierOuvert === x.ref, court = x.famille === 'terrain' ? 'Terrain' : x.source ? x.source.nom + (x.autres.length ? ' et ' + x.autres.length + ' autre' + (x.autres.length > 1 ? 's' : '') : '') : '';
       var ligne = el('button', { type: 'button', class: 'bs-dos-ligne', 'aria-expanded': String(ouvert) }, [el('span', { class: 'bs-dos-nom', text: titre }), el('span', { class: 'bs-dos-sous', text: [court, x.titre && x.lieu ? x.lieu : ''].filter(Boolean).join(', ') }), n ? el('span', { class: 'bs-dos-num', text: String(n), title: 'Cité sous le numéro ' + n }) : null]);
       var li = el('li', x.grave >= 3 ? { 'data-grave': '' } : {}, [ligne]), detail = null;
-      var basculer = function (o) { ligne.setAttribute('aria-expanded', String(o)); li.toggleAttribute('data-ouvert', o); if (o && !detail) { detail = detailFait(x, d, meta, titre); li.appendChild(detail); } if (detail) detail.hidden = !o; };
+      var basculer = function (o) { ligne.setAttribute('aria-expanded', String(o)); li.toggleAttribute('data-ouvert', o); if (o && !detail) { detail = detailFait(x, d, meta, titre); li.appendChild(detail); } if (detail) detail.hidden = !o; if (o) poserPhotos(); };
       ligne.addEventListener('click', function () { var o = ligne.getAttribute('aria-expanded') !== 'true'; dossierOuvert = o ? x.ref : ''; basculer(o); });
+      if (x.famille !== 'terrain') ligne.setAttribute('data-photo', x.ref);
       if (ouvert) basculer(true);
       ul.appendChild(li);
     });
+    setTimeout(function () { if (argosDonnees.fin) chargerPhotos(vus); else poserPhotos(); }, 0);
     if (l.length > vus.length) { var p = el('button', { type: 'button', class: 'bs-dos-plus', text: 'Voir les ' + (l.length - vus.length) + ' autres faits' }); p.addEventListener('click', function () { dossierPlus = true; majDossier(); }); corps.appendChild(p); }
     if (d.total > d.faits.length && dossierPlus) corps.appendChild(el('p', { class: 'bs-dos-per', text: 'Les ' + d.faits.length + ' faits les plus récents sont affichés sur ' + d.total + '. Précisez la période ou le lieu pour voir les autres.' }));
   }
@@ -2950,6 +2972,48 @@
     var c = d.chiffres;
     corps.appendChild(dosListe('Incidents où ils sont cités', c.acteurs.map(function (a) { return [a[0], a[1], c.recents[a[0]] ? 'dernier le ' + dateCourte(c.recents[a[0]]) : '']; }), function (n) { return 'Que fait ' + n + (d.zone ? ' (' + d.zone + ')' : '') + ' ?'; }));
     corps.appendChild(el('p', { class: 'bs-dos-per', text: 'Cité ne veut pas dire auteur : l\'acteur peut être la cible.' }));
+  }
+  /* 14/12/2026 : la photo des articles de presse. Elle reste chez l'éditeur (rien n'est copié), créditée, et n'arrive
+     qu'après la réponse : un article lent ou sans photo ne retarde et ne décale rien d'important. Jamais pour le terrain. */
+  var photos = {}, photosDemandees = {};
+  function archive(url, date) {
+    var m = String(url).match(/\/(20[0-2]\d)[\/-](0[1-9]|1[0-2])(?=[\/-])/); if (!m || !date) return '';
+    var ecart = (Number(date.slice(0, 4)) - Number(m[1])) * 12 + Number(date.slice(5, 7)) - Number(m[2]);
+    return ecart >= 2 ? 'Photo d\'archive, mise en ligne en ' + new Date(m[1] + '-' + m[2] + '-15').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : '';
+  }
+  function imagePhoto(p, classe) {
+    var i = el('img', { class: classe, src: p.url, alt: 'Photo de l\'article, ' + p.nom, title: [p.nom, archive(p.url, p.date)].filter(Boolean).join(', '), loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+    i.addEventListener('error', function () { p.url = ''; var c = i.closest('figure') || i; var h = i.closest('[data-avec-photo]'); c.remove(); if (h) h.removeAttribute('data-avec-photo'); });
+    return i;
+  }
+  function poserPhotos() {
+    ['bs-argos-texte', 'bs-dossier'].forEach(function (id) {
+      var z = $(id), vues = {}; if (!z) return;
+      z.querySelectorAll('[data-photo]').forEach(function (h) {
+        var deja = h.querySelector('img.bs-vignette'); if (deja) { vues[deja.getAttribute('src')] = 1; return; }
+        var p = h.getAttribute('data-photo').split(' ').map(function (r) { return photos[r]; }).find(function (x) { return x && x.url && !vues[x.url]; }); if (!p) return;
+        vues[p.url] = 1; h.setAttribute('data-avec-photo', ''); var im = imagePhoto(p, 'bs-vignette'); h.insertBefore(im, h.firstChild);
+        if (id === 'bs-argos-texte') im.addEventListener('click', function () { var r = Object.keys(photos).find(function (k) { return photos[k] === p; }); if (!ouvrirFait(r)) { var b = h.querySelector('button'); if (b) b.click(); } });
+      });
+      if (id === 'bs-argos-texte' && z.querySelector('img.bs-vignette') && !z.querySelector('.bs-photo-note')) z.appendChild(el('p', { class: 'bs-photo-note', text: 'Photos des articles cités, parfois d\'archive.' }));
+      z.querySelectorAll('[data-grande]').forEach(function (h) {
+        var p = photos[h.getAttribute('data-grande')]; if (!p || !p.url || h.firstChild) return;
+        h.appendChild(imagePhoto(p, 'bs-grande')); h.appendChild(el('figcaption', { text: 'Photo : ' + p.nom + '. ' + (archive(p.url, p.date) || 'Elle illustre l\'article et peut dater d\'avant les faits') + '.' }));
+      });
+    });
+  }
+  async function chargerPhotos(liste) {
+    poserPhotos();
+    var l = liste.filter(function (x) { var u = x && x.source && x.source.url; return x && x.ref && /^https?:/.test(u || '') && !/^https?:\/\/news\.google\./.test(u) && !photosDemandees[x.ref] && x.categorie !== 'humint' && x.famille !== 'terrain'; }).slice(0, 16);
+    if (!l.length) return;
+    l.forEach(function (x) { photosDemandees[x.ref] = 1; });
+    try {
+      var j = await jetonArgos(); if (!j) return;
+      var r = await fetch(URL_ARGOS, { method: 'POST', headers: { Authorization: 'Bearer ' + j, 'Content-Type': 'application/json' }, body: JSON.stringify({ question: 'photos des articles', photos_seul: true, refs: l.map(function (x) { return x.ref; }) }) });
+      var o = r.ok ? (await r.json()).photos || {} : {};
+      l.forEach(function (x) { if (/^https:\/\//.test(o[x.ref] || '')) photos[x.ref] = { url: o[x.ref], nom: x.source.nom || x.source.domaine || 'la source', date: x.date || '' }; });
+      poserPhotos();
+    } catch (e) { /* sans photo, la réponse reste complète */ }
   }
   /* 14/12/2026 : le texte d'Argos en lignes courtes, quel que soit son âge ou sa forme. On coupe aux phrases et aux
      points-virgules, on retire la date répétée du début et les phrases qui ne disent rien de la question, et un fait
@@ -2987,6 +3051,7 @@
     }
     lignes.forEach(function (li) {
       var p = el('p', { class: li.c }), reste = li.t, m; if (li.lieu) { p.appendChild(el('b', { text: li.lieu })); reste = reste.charAt(0).toUpperCase() + reste.slice(1); }
+      if (li.c === 'bs-pt') { var refs = (li.t.match(/\[[\d,\s]+\]/g) || []).join(',').match(/\d+/g) || []; refs = refs.map(function (k) { var e = argosDonnees && argosDonnees.extraits.find(function (y) { return String(y.n) === k; }); return e && e.ref; }).filter(Boolean); if (refs.length) p.setAttribute('data-photo', refs.join(' ')); }
       while ((m = reste.match(/\[(\d{1,3}(?:,\s*\d{1,3})*)\]/))) {
         p.appendChild(document.createTextNode(reste.slice(0, m.index)));
         m[1].split(/,\s*/).forEach(function (num) { var b = el('button', { type: 'button', text: num, title: 'Voir l\'extrait ' + num }); b.addEventListener('click', function () {
@@ -3001,6 +3066,7 @@
       }
       p.appendChild(document.createTextNode(reste)); z.appendChild(p);
     });
+    poserPhotos();
   }
   async function lancerArgos(question, rejeu) {
     centreArgos = true; ouvrirToile('Argos'); centreArgos = false; toile.classList.add('bs-argos'); toile.classList.add('bs-sans-question');
@@ -3091,6 +3157,8 @@
       var bf = blocFiabilite(argosDonnees, function (k) { if (parN[k]) ouvrirFiche(parN[k]); }); var zt = $('bs-argos-texte'); if (bf && zt) zt.parentNode.insertBefore(bf, zt.nextSibling);
       argosDonnees.texte = texte; argosDonnees.cites = (fin && Array.isArray(fin.cites) && fin.cites.length && typeof fin.cites[0] === 'number') ? fin.cites.slice() : [];
       (texte.match(/\[(\d{1,3}(?:,\s*\d{1,3})*)\]/g) || []).join(',').replace(/\d+/g, function (num) { num = Number(num); if (argosDonnees.cites.indexOf(num) < 0) argosDonnees.cites.push(num); }); argosDonnees.fin = fin || { issue: 'interrompu' };
+      /* les articles cités d'abord, puis les premiers de la liste */
+      var dP = argosDonnees; chargerPhotos(dP.extraits.filter(function (x) { return dP.cites.indexOf(x.n) >= 0; })).then(function () { if (monJeu === jeu && dP.dossier) chargerPhotos(dP.dossier.faits.slice(0, 12)); });
       argosDonnees.cites.forEach(function (k) { if (parN[k]) { parN[k].donnees.cite = true; parN[k].el.setAttribute('data-cite', ''); } });
       var dEpure = Math.max(1500, finPousse - Date.now() + 700);
       setTimeout(function () { if (monJeu === jeu) epurer(); }, dEpure);
