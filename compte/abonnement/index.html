@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<script src="/shared/i18n.js?v=20261209b"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Abonnement Sahel · Algor Acces</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#0F1013" />
+<link rel="icon" type="image/jpeg" href="/favicon.jpg" />
+<link rel="stylesheet" href="/shared/home/fonts-display.css?v=20261104c" />
+<link rel="stylesheet" href="/shared/v5/v5.css?v=20261120a" />
+<style>
+  .v5-phero { padding-bottom: clamp(48px, 5vw, 72px); }
+  .ab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: clamp(40px, 7vw, 112px); align-items: start; }
+  .ab [hidden] { display: none !important; }
+  .ab h2 { margin: 0 0 28px; font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.15; letter-spacing: -0.02em; }
+  .ab__dl { margin: 0; }
+  .ab__dl div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 24px; padding: 20px 0; border-top: 1px solid var(--line); }
+  .ab__dl div:last-child { border-bottom: 1px solid var(--line); }
+  .ab__dl dt { font-size: 17px; font-weight: 500; }
+  .ab__dl dd { margin: 0; font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+  .ab__p { position: sticky; top: 104px; padding: 28px; border: 1px solid var(--ink); border-radius: 6px; }
+  .ab__msg { margin: 0; font-size: 16px; line-height: 1.5; }
+  .ab__msg:empty { display: none; }
+  .ab__msg:not(:empty) ~ * { margin-top: 22px; }
+  .ab__seg { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 28px; padding: 3px; border: 0; border-radius: 4px; background: var(--band); }
+  .ab__seg label { position: relative; cursor: pointer; }
+  .ab__seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .ab__seg span { display: grid; place-items: center; height: 44px; border-radius: 3px; font-size: 16px; color: #5F6065; }
+  .ab__seg input:checked + span { background: var(--paper); color: var(--ink); font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+  .ab__seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ab__prix { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 16px; color: var(--muted); }
+  .ab__prix b { font-weight: 400; font-size: 52px; line-height: 1; letter-spacing: -0.04em; color: var(--ink); white-space: nowrap; }
+  .ab__sous { margin: 10px 0 24px; font-size: 16px; color: var(--muted); }
+  .ab__l { display: flex; justify-content: space-between; gap: 20px; margin: 0; padding: 13px 0; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .ab__l--t { color: var(--ink); font-weight: 500; }
+  .ab__p button { width: 100%; height: 50px; margin-top: 12px; font-size: 16px; }
+  .ab__p button:disabled { opacity: .5; cursor: default; }
+  .ab__note { margin: 16px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .ab__note a { text-decoration: underline; text-underline-offset: 3px; }
+  .ab__autre { margin: 28px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+  .ab__autre a { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  @media (max-width: 900px) { .ab { grid-template-columns: 1fr; } .ab__p { position: static; order: -1; } }
+  @media (max-width: 520px) { .ab__p { padding: 20px; } .ab__dl div { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="dda565b6-04e1-481c-9c3b-027777063b53"></script>
+</head>
+<body data-rubrique="offres">
+
+<!-- v5:nav -->
+<div class="annonce" id="annonce" hidden>
+  <div class="annonce__in">
+    <p>Dernière note de veille : <a id="annonce-lien" href="/veille/"></a></p>
+    <button class="annonce__x" id="annonce-x" aria-label="Fermer le bandeau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+</div>
+<header class="nav" id="nav">
+  <div class="nav__bar">
+    <a class="brand" href="/" aria-label="Algor Acces, accueil"><svg class="marque" viewBox="0 0 100 100" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 90 L28 90 L46.4 40 L34.4 40 Z M74 90 L86 90 L75 62 L63 62 Z M50 5 L59 14 L50 23 L41 14 Z"/></svg><span>Algor Acces</span></a>
+    <nav class="nav__links" aria-label="Rubriques"><a href="/theatres/">Théâtres</a><a href="/veille/">Veille</a><a href="/argos/">Argos</a><a href="/methodologie/">Méthodologie</a><a href="/offres/">Offres</a><a href="/a-propos/">À propos</a><a href="/contact/">Contact</a></nav>
+    <div class="nav__right">
+      <span class="lang-slot"></span>
+      <button class="btn-login site-login" type="button">Connexion</button>
+      <a class="btn-rect" href="/offres/">Demander un accès</a>
+      <div class="sq">
+        <button type="button" class="sq__compte site-login" data-auth-icone aria-label="Connexion"><svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg><svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="8.5" r="3.8" fill="currentColor"/><path d="M3 20.5c1.2-3.8 3.8-5.6 7-5.6 1.3 0 2.5.3 3.5.9" fill="none"/><path d="M15.5 18l2.2 2.2 4-4.4"/></svg></button>
+        <button type="button" id="ouvrir-recherche" aria-label="Rechercher une zone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+        <button type="button" id="ouvrir-menu" aria-label="Plus : méthodologie, offres, à propos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="veil" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="veil__top">
+    <a class="brand" href="/" aria-label="Algor Acces, accueil"><svg class="marque" viewBox="0 0 100 100" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 90 L28 90 L46.4 40 L34.4 40 Z M74 90 L86 90 L75 62 L63 62 Z M50 5 L59 14 L50 23 L41 14 Z"/></svg><span>Algor Acces</span></a>
+    <button class="veil__x" data-fermer aria-label="Fermer le menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+  <nav class="veil__body">
+    <div class="veil__main"><a href="/">Plateforme</a><a href="/theatres/">Théâtres</a><a href="/veille/">Veille</a><a href="/argos/">Argos</a><a href="/methodologie/">Méthodologie</a></div>
+    <div class="veil__col"><h3>Théâtres</h3><a href="/moyen-orient/">Moyen-Orient</a><a href="/sahel/">Sahel</a><a href="/rdc/">RDC, Grands Lacs</a><a href="/madagascar/">Madagascar</a><a href="/afrique/">Afrique maritime</a><a href="/asie-sud/">Asie du Sud</a></div>
+    <div class="veil__col"><h3>Algor Acces</h3><button class="veil__compte site-login" type="button">Connexion</button><a href="/offres/">Offres</a><a href="/a-propos/">À propos</a><a href="/contact/">Contact</a><a href="/demo/">Démo sur une zone</a></div>
+  </nav>
+</div>
+
+<div class="veil veil--search" id="recherche" role="dialog" aria-modal="true" aria-label="Recherche">
+  <div class="veil__top">
+    <a class="brand" href="/" aria-label="Algor Acces, accueil"><svg class="marque" viewBox="0 0 100 100" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 90 L28 90 L46.4 40 L34.4 40 Z M74 90 L86 90 L75 62 L63 62 Z M50 5 L59 14 L50 23 L41 14 Z"/></svg><span>Algor Acces</span></a>
+    <button class="veil__x" data-fermer aria-label="Fermer la recherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+  <div class="veil__body">
+    <form class="search-form" action="/demo/">
+      <label for="q">Essayez la démo sur n'importe quelle zone du monde</label>
+      <input id="q" name="q" type="search" placeholder="Bogotá" autocomplete="off" required>
+      <p>Indiquez une ville, une région ou un pays : vous verrez le rendu de nos cartes sur des données fictives.</p>
+    </form>
+  </div>
+</div>
+<!-- /v5:nav -->
+
+<main>
+  <section class="v5-phero" data-nav="dark">
+    <h1>Abonnement Sahel</h1>
+  </section>
+  <section class="v5-sec" data-nav="light">
+    <div class="ab">
+      <div>
+        <h2>Ce que l'abonnement ouvre</h2>
+        <dl class="ab__dl">
+          <div><dt>Carte</dt><dd>Les remontées terrain du Sahel, mises à jour chaque semaine. Chaque point est daté et localisé, avec l'acteur et le bilan quand ils sont connus.</dd></div>
+          <div><dt>Veille</dt><dd>Les notes géopolitiques et cyber en entier, avec leurs sources.</dd></div>
+          <div><dt>Argos</dt><dd>Jusqu'à 30 questions par jour sur nos données. Chaque réponse cite les extraits utilisés.</dd></div>
+          <div><dt>Accès</dt><dd>Un compte, pour une personne.</dd></div>
+        </dl>
+        <p class="ab__autre">ONG, école, rédaction, équipe ou analyse sur mesure : <a href="/contact/">demandez un tarif</a>.</p>
+      </div>
+
+      <div class="ab__p">
+        <p class="ab__msg" id="ab-msg" role="status" aria-live="polite">Chargement…</p>
+
+        <form id="ab-achat" hidden>
+          <fieldset class="ab__seg">
+            <legend class="v5-sr">Rythme de paiement</legend>
+            <label><input type="radio" name="periode" value="an" checked><span>Par an</span></label>
+            <label><input type="radio" name="periode" value="mois"><span>Par mois</span></label>
+          </fieldset>
+          <p class="ab__prix"><b id="ab-ht"></b><span id="ab-unite"></span></p>
+          <p class="ab__sous" id="ab-sous"></p>
+          <p class="ab__l"><span>TVA française, 20 %</span><span id="ab-tva"></span></p>
+          <p class="ab__l ab__l--t"><span>Total TTC</span><span id="ab-ttc"></span></p>
+          <button class="btn-rect btn-rect--ink" type="submit" id="ab-payer">Payer par carte</button>
+          <p class="ab__note">Réservé aux professionnels, selon nos <a href="/conditions-de-vente/">conditions de vente</a>. Vous payez sur Stripe : nous ne recevons pas votre numéro de carte.</p>
+        </form>
+
+        <div id="ab-actif" hidden>
+          <p class="ab__l"><span>Paiement</span><span id="ab-formule"></span></p>
+          <p class="ab__l ab__l--t"><span id="ab-fin-t"></span><span id="ab-fin"></span></p>
+          <button class="btn-rect btn-rect--ink" type="button" id="ab-gerer">Gérer l'abonnement</button>
+          <p class="ab__note">Factures, carte bancaire et résiliation.</p>
+        </div>
+
+        <button class="btn-rect btn-rect--ink" type="button" id="ab-compte" data-algor-signup hidden>Créer un compte</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- v5:foot -->
+<footer class="foot" data-nav="light">
+  <div class="foot__id">
+    <p>© 2026 Algor Acces</p>
+    <p>Solution française, base de données hébergée en Europe.</p>
+    <hr>
+    <div class="foot__pills">
+      <button class="pill site-login" type="button">Connexion</button>
+      <a class="pill" href="/offres/">Les offres</a>
+      <a class="pill" href="/demo/">La démo</a>
+    </div>
+  </div>
+  <div class="foot__col"><h3>Théâtres</h3><a href="/moyen-orient/">Moyen-Orient</a><a href="/sahel/">Sahel</a><a href="/rdc/">RDC, Grands Lacs</a><a href="/madagascar/">Madagascar</a><a href="/afrique/">Afrique maritime</a><a href="/asie-sud/">Asie du Sud</a></div>
+  <div class="foot__col"><h3>Plateforme</h3><a href="/">Plateforme</a><a href="/veille/">Veille</a><a href="/argos/">Argos</a><a href="/methodologie/">Méthodologie</a></div>
+  <div class="foot__col"><h3>Société</h3><a href="/a-propos/">À propos</a><a href="/offres/">Offres</a><a href="/contact/">Contact</a></div>
+  <div class="foot__col"><h3>Informations</h3><a href="/mentions-legales/">Mentions légales</a><a href="/conditions-de-vente/">Conditions de vente</a><a href="/confidentialite/">Confidentialité</a></div>
+</footer>
+<!-- /v5:foot -->
+
+<script type="module" src="/shared/site-auth.js?v=20261210d"></script>
+<script src="/shared/v5/chrome.js?v=20261120a"></script>
+<script type="module" src="/compte/abonnement/abonnement.js?v=20261216d"></script>
+</body>
+</html>
