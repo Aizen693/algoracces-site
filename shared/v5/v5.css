@@ -53,14 +53,14 @@ img { height: auto; } /* garde les proportions quand width/height sont posés su
 /* ── Navigation flottante ──────────────────────────────────── */
 .nav { position: sticky; top: 0; z-index: 50; padding: 10px var(--gutter) 0; pointer-events: none; }
 .nav__bar { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; padding: 0 12px 0 20px; border-radius: 6px;
-  background: rgba(27, 28, 33, 0.72); color: var(--on-night); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  background: rgba(27, 28, 33, 0.45); color: var(--on-night); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
   transition: background .35s var(--ease), color .35s var(--ease), box-shadow .35s var(--ease); }
-.nav.is-light .nav__bar { background: rgba(246, 246, 246, 0.72); color: var(--ink); box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
+.nav.is-light .nav__bar { background: rgba(246, 246, 246, 0.45); color: var(--ink); box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; white-space: nowrap; }
 .brand .marque { width: 28px; height: 28px; flex: none; }
 .nav__links { display: flex; gap: 22px; margin-left: 28px; margin-right: auto; font-size: 15px; }
-.nav__links a { opacity: .78; transition: opacity .2s ease; }
-.nav__links a:hover, .nav__links a[aria-current="page"] { opacity: 1; }
+.nav__links a { transition: opacity .2s ease; } /* pleine encre : la barre est très transparente */
+.nav__links a:hover { opacity: .65; }
 .nav__links a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
 .nav__right { display: flex; align-items: center; gap: 8px; }
 .nav .lang-slot { margin-right: 6px; }
@@ -70,7 +70,7 @@ img { height: auto; } /* garde les proportions quand width/height sont posés su
 .nav.is-light .lang-toggle { border-color: var(--line); }
 .nav.is-light .lang-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .nav .lang-toggle button:focus-visible { outline-color: currentColor; }
-.btn-login { height: 40px; padding: 0 12px; font-size: 15px; opacity: .85; }
+.btn-login { height: 40px; padding: 0 12px; font-size: 15px; }
 .btn-login:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
 .sq { display: inline-flex; }
 .sq button { width: 40px; height: 40px; display: grid; place-items: center; background: var(--paper); color: var(--ink); border: 1px solid rgba(255,255,255,.9); }
@@ -552,7 +552,7 @@ html { scrollbar-color: #B9BABE transparent; scrollbar-width: thin; caret-color:
 #ouvrir-menu svg { display: none; }
 #ouvrir-menu::after { content: ""; width: 19px; height: 5px; background: radial-gradient(circle, currentColor 2px, transparent 2.3px) 0 50% / 7px 5px repeat-x; }
 /* LinkedIn d'Algor Innov (posé par chrome.js) */
-.nav__linkedin { display: grid; place-items: center; width: 36px; height: 40px; margin-right: 4px; opacity: .78; transition: opacity .2s ease; }
-.nav__linkedin:hover { opacity: 1; }
+.nav__linkedin { display: grid; place-items: center; width: 36px; height: 40px; margin-right: 4px; transition: opacity .2s ease; }
+.nav__linkedin:hover { opacity: .65; }
 .nav__linkedin svg { width: 19px; height: 19px; }
 @media (max-width: 820px) { .nav__linkedin { display: none; } }
