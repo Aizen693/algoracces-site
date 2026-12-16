@@ -138,6 +138,11 @@ img { height: auto; } /* garde les proportions quand width/height sont posés su
 .sq button.sq__compte.is-logged { background: var(--ink); color: var(--paper); }
 .nav.is-light .sq button.sq__compte.is-logged { background: var(--ink); color: var(--paper); }
 @media (max-width: 820px) { .sq .sq__compte { display: grid; } }
+/* Sur ordinateur le bouton compte est masqué : la cloche ouvre le groupe et porte son bord gauche */
+@media (min-width: 821px) {
+  .sq .sq__compte + button { border-left-color: rgba(255,255,255,.9); }
+  .nav.is-light .sq .sq__compte + button { border-left-color: var(--ink); }
+}
 .veil__compte { display: block; padding: 0; background: none; border: 0; font: inherit; font-size: 17px; line-height: 1.9; color: #FFF; cursor: pointer; text-align: left; }
 .veil__compte::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 10px; border: 1px solid currentColor; border-radius: 50%; vertical-align: 2px; }
 .veil__compte.is-logged::before { background: currentColor; }
