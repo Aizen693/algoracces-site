@@ -581,32 +581,26 @@
 
     cloche();
 
-    /* Navigation : claire au-dessus du papier, s'efface quand on lit, revient quand on remonte */
+    /* Navigation : toujours visible (demande du 16/12/2026), claire au-dessus du papier */
     var nav = d.getElementById('nav');
     if (nav) {
       var zones = [].slice.call(d.querySelectorAll('[data-nav]'));
-      var dernierY = scrollY, attente = false;
+      var attente = false;
       var teinte = function () {
         var y = nav.getBoundingClientRect().bottom - 30, clair = true;
         for (var k = 0; k < zones.length; k++) {
           if (zones[k].hasAttribute('data-nav-skip')) continue;
           var r = zones[k].getBoundingClientRect();
-          if (r.top <= y && r.bottom > y) { clair = zones[k].getAttribute('data-nav') !== 'dark'; break; }
+          if (r.top <= y && r.bottom > y) { clair = zones[k].getAttribute('data-nav') !== 'dark'; } // la dernière l'emporte : l'ouverture de l'accueil reste collée derrière les autres
         }
         nav.classList.toggle('is-light', clair);
       };
       var image = function () {
         attente = false;
-        var y = scrollY, h = innerHeight;
-        var desc = y > dernierY + 4, monte = y < dernierY - 4;
-        if (y > h * .9 && desc && !d.querySelector('.veil.is-open')) nav.classList.add('is-hidden');
-        else if (monte || y < h * .5) nav.classList.remove('is-hidden');
-        dernierY = y;
         teinte();
       };
       addEventListener('scroll', function () { if (!attente) { attente = true; requestAnimationFrame(image); } }, { passive: true });
       addEventListener('resize', teinte);
-      nav.addEventListener('focusin', function () { nav.classList.remove('is-hidden'); });
       window.V5.teinte = teinte;
       image();
     }
