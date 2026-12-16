@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="/shared/v5/v5.css?v=20261120a" />
 <style>
   .nav.is-light .nav__bar { background: #F6F6F6; } /* opaque : le bord de l'encadré se voyait à travers */
+  .nav.is-hidden { transform: none; } /* la barre reste visible au défilement sur cette page */
+  .nav.is-hidden .nav__bar { box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
   .v5-phero { padding-bottom: clamp(48px, 5vw, 72px); }
   .ab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: clamp(40px, 7vw, 112px); align-items: start; }
   .ab [hidden] { display: none !important; }
