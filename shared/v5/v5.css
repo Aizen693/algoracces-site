@@ -556,3 +556,17 @@ html { scrollbar-color: #B9BABE transparent; scrollbar-width: thin; caret-color:
 .nav__linkedin:hover { opacity: .65; }
 .nav__linkedin svg { width: 19px; height: 19px; }
 @media (max-width: 820px) { .nav__linkedin { display: none; } }
+
+/* ── Arrivée des blocs au défilement (16/12/2026) ──────────────
+   Classes posées par chrome.js sur les blocs sous la ligne de flottaison, retirées une fois l'animation
+   jouée : sans JS, à l'impression ou en mouvement réduit, tout est visible d'emblée. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .v5-arr { opacity: 0; transform: translateY(34px); }
+  .v5-arr.is-vu { animation: v5-monte 1s var(--ease) var(--arr-d, 0s) both; }
+  .v5-arr--img { clip-path: inset(0 0 100% 0); }
+  .v5-arr--img.is-vu { animation: v5-devoile 1.25s var(--ease) var(--arr-d, 0s) both; }
+  .v5-arr--img.is-vu :is(img, video) { animation: v5-pose 1.6s var(--ease) var(--arr-d, 0s) both; }
+}
+@keyframes v5-monte { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+@keyframes v5-devoile { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes v5-pose { from { transform: scale(1.08); } to { transform: none; } }

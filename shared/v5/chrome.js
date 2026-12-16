@@ -674,6 +674,33 @@
       [].forEach.call(d.querySelectorAll('video[data-v5-play]'), function (v) { io.observe(v); });
     }
 
+    /* Arrivée des blocs : chacun entre une fois, quand il atteint l'écran ; les voisins se suivent.
+       Ce qui est déjà à l'écran au chargement ne bouge pas. */
+    if ('IntersectionObserver' in window && !reduit) {
+      var IMG = '.v5-split__media, .v5-duo__media, .v5-media-band__frame';
+      var TXT = '.sec-head > *, .v5-statement p, .v5-row, .v5-dl > div, .v5-split h3, .v5-split .fiche__sub, .v5-duo__card, .v5-plan, .v5-faq details, .faits > *, .appel';
+      var arrivee = new IntersectionObserver(function (es) {
+        var rang = 0;
+        es.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var el = en.target; arrivee.unobserve(el);
+          el.style.setProperty('--arr-d', (en.boundingClientRect.bottom < 0 ? 0 : Math.min(rang++, 5) * .08) + 's');
+          el.classList.add('is-vu');
+          el.addEventListener('animationend', function fin(e) {
+            if (e.target !== el) return;
+            el.removeEventListener('animationend', fin);
+            setTimeout(function () { el.classList.remove('v5-arr', 'v5-arr--img', 'is-vu'); el.style.removeProperty('--arr-d'); }, 400);
+          });
+        });
+      }, { rootMargin: '100000px 0px -8% 0px' }); // marge haute : un bloc sauté par un défilement rapide se montre aussi
+      [].forEach.call(d.querySelectorAll('main :is(' + IMG + ', ' + TXT + ')'), function (el) {
+        var r = el.getBoundingClientRect();
+        if (!r.height || r.top < innerHeight) return;
+        el.classList.add(el.matches(IMG) ? 'v5-arr--img' : 'v5-arr');
+        arrivee.observe(el);
+      });
+    }
+
     /* Sommaire latéral : section en cours */
     var som = d.querySelector('.v5-aside__nav');
     if (som && 'IntersectionObserver' in window) {
