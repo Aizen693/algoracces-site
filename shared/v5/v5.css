@@ -53,9 +53,9 @@ img { height: auto; } /* garde les proportions quand width/height sont posés su
 /* ── Navigation flottante ──────────────────────────────────── */
 .nav { position: sticky; top: 0; z-index: 50; padding: 10px var(--gutter) 0; pointer-events: none; }
 .nav__bar { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; padding: 0 12px 0 20px; border-radius: 6px;
-  background: var(--night-2); color: var(--on-night);
+  background: rgba(27, 28, 33, 0.72); color: var(--on-night); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
   transition: background .35s var(--ease), color .35s var(--ease), box-shadow .35s var(--ease); }
-.nav.is-light .nav__bar { background: #F6F6F6; color: var(--ink); box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
+.nav.is-light .nav__bar { background: rgba(246, 246, 246, 0.72); color: var(--ink); box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
 .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 500; letter-spacing: -0.015em; white-space: nowrap; }
 .brand .marque { width: 28px; height: 28px; flex: none; }
 .nav__links { display: flex; gap: 22px; margin-left: 28px; margin-right: auto; font-size: 15px; }
@@ -366,7 +366,7 @@ html.algor-connecte .nav a.btn-rect[href="/offres/"] { display: none; }
 
 /* ── Navigation entre pages : fondu enchaîné natif (View Transitions), la barre reste en place ── */
 @view-transition { navigation: auto; }
-.nav { view-transition-name: v5-nav; }
+.nav__bar { view-transition-name: v5-nav; } /* sur la barre et non sur .nav : posé sur le parent, il annule le flou de backdrop-filter */
 ::view-transition-old(root) { animation: v5-sortie .28s cubic-bezier(.4, 0, 1, 1) both; }
 ::view-transition-new(root) { animation: v5-entree .6s var(--ease) both; }
 @keyframes v5-sortie { to { opacity: 0; filter: blur(4px); } }
